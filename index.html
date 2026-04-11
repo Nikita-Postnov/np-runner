@@ -602,6 +602,15 @@
         background:
           radial-gradient(circle at center, rgba(255,255,255,0) 45%, rgba(0,229,255,0.06) 72%, rgba(0,229,255,0.12) 100%);
       }
+      body.event-night {
+        background: #000 !important;
+      }
+      body.event-night canvas {
+        filter: brightness(0.15);
+      }
+      body.event-night #speed-vignette {
+        background: radial-gradient(ellipse at center, transparent 20%, rgba(0,0,0,0.95) 70%) !important;
+      }
       body.event-fog #speed-vignette {
         opacity: 0.4;
         background:
@@ -758,6 +767,7 @@
         boost: 0xff4400,
         obs: [0xff3d00, 0xff6d00, 0xffab00],
         spinning: 0xe040fb,
+        laser: 0xff0000,
         moving: 0xff6e40,
         gate: 0x76ff03,
         gateBlocked: 0xd50000,
@@ -1425,13 +1435,13 @@ const SHOP_ITEMS = [
 
       function chooseObstacleType() {
         const weightsByLevel = [
-          { low: 38, tall: 34, duck: 16, train: 12, spinning: 0, moving: 0 },
-          { low: 32, tall: 28, duck: 20, train: 12, spinning: 4, moving: 4 },
-          { low: 28, tall: 24, duck: 22, train: 14, spinning: 6, moving: 6 },
-          { low: 24, tall: 22, duck: 24, train: 14, spinning: 8, moving: 8 },
-          { low: 22, tall: 20, duck: 24, train: 16, spinning: 9, moving: 9 },
-          { low: 18, tall: 18, duck: 26, train: 18, spinning: 10, moving: 10 },
-          { low: 16, tall: 16, duck: 26, train: 20, spinning: 11, moving: 11 },
+          { low: 38, tall: 34, duck: 16, train: 12, spinning: 0, moving: 0, laser: 0 },
+          { low: 32, tall: 28, duck: 20, train: 12, spinning: 4, moving: 4, laser: 0 },
+          { low: 28, tall: 24, duck: 22, train: 14, spinning: 6, moving: 6, laser: 0 },
+          { low: 24, tall: 22, duck: 24, train: 14, spinning: 8, moving: 8, laser: 8 },
+          { low: 22, tall: 20, duck: 24, train: 16, spinning: 9, moving: 9, laser: 6 },
+          { low: 18, tall: 18, duck: 26, train: 18, spinning: 10, moving: 10, laser: 8 },
+          { low: 16, tall: 16, duck: 26, train: 20, spinning: 11, moving: 11, laser: 10 },
         ];
         const weights = { ...weightsByLevel[difficultyLevel] };
         if (lastObstacleType === "train") weights.train *= 0.45;
@@ -1439,6 +1449,7 @@ const SHOP_ITEMS = [
         if (lastObstacleType === "low") weights.low *= 0.65;
         if (lastObstacleType === "spinning") weights.spinning *= 0.4;
         if (lastObstacleType === "moving") weights.moving *= 0.4;
+        if (lastObstacleType === "laser") weights.laser *= 0.4;
         const total = Object.values(weights).reduce((a, b) => a + b, 0);
         let r = Math.random() * total;
         for (const [k, v] of Object.entries(weights)) {
@@ -1726,6 +1737,7 @@ const SHOP_ITEMS = [
           coinRain: "Дождь монет",
           fog: "Туманная зона",
           coinCorridor: "Золотой коридор",
+          night: "Ночная зона",
         }[type] || "Особый участок";
       }
 
@@ -1735,6 +1747,7 @@ const SHOP_ITEMS = [
         if (!milestoneState) {
           bar.style.display = "none";
           document.body.classList.remove("event-fog");
+        document.body.classList.remove("event-night");
           document.body.classList.remove("event-corridor");
           return;
         }
@@ -1751,11 +1764,12 @@ const SHOP_ITEMS = [
           document.body.classList.remove("event-corridor");
         }
         if (milestoneState.type === "fog") document.body.classList.add("event-fog");
+        if (milestoneState.type === "night") document.body.classList.add("event-night");
         else document.body.classList.remove("event-fog");
       }
 
       function startMilestoneSection(type = null) {
-        const kinds = ["trainRush", "agility", "coinRain", "fog", "coinCorridor"];
+        const kinds = ["trainRush", "agility", "night", "coinRain", "fog", "coinCorridor"];
         const chosen = type || kinds[Math.floor(Math.random() * kinds.length)];
         const extraPatterns = selectedMode === "hardcore" ? 1 : 0;
         milestoneState = {
@@ -2195,7 +2209,15 @@ const SHOP_ITEMS = [
           }
         }
 
-        const wallType = Math.random() < Math.max(0.02, Math.min(0.92, hardWallChance)) ? "train" : "tall";
+        const blockTypes = ["tall", "train", "spinning", "moving", "laser"];
+        const bWeights = [30, 20, 10, 10, difficultyLevel >= 2 ? 8 : 0];
+        let bTotal = bWeights.reduce((a,b) => a+b, 0);
+        let bR = Math.random() * bTotal;
+        let wallType = "tall";
+        for (let bi = 0; bi < blockTypes.length; bi++) {
+          bR -= bWeights[bi];
+          if (bR <= 0) { wallType = blockTypes[bi]; break; }
+        }
         blockedLanes.forEach((lane) => createObstacleForLane(lane, z, wallType));
 
         let safeAction = "open";
@@ -2901,6 +2923,21 @@ const SHOP_ITEMS = [
           m.userData.targetX = LANES[targetLane];
           m.userData.movePhase = Math.random() * Math.PI * 2;
           m.userData.moveSpeed = 1.6 + Math.random() * 0.6;
+        } else if (type === "laser") {
+          m = new THREE.Group();
+          const pillarMat = new THREE.MeshPhongMaterial({ color: 0x333333, emissive: 0x111111 });
+          const leftP = new THREE.Mesh(new THREE.BoxGeometry(0.15, 2.5, 0.15), pillarMat);
+          leftP.position.set(-0.8, 1.25, 0); leftP.castShadow = true; m.add(leftP);
+          const rightP = new THREE.Mesh(new THREE.BoxGeometry(0.15, 2.5, 0.15), pillarMat);
+          rightP.position.set(0.8, 1.25, 0); rightP.castShadow = true; m.add(rightP);
+          const beamMat = new THREE.MeshBasicMaterial({ color: C.laser, transparent: true, opacity: 0.8 });
+          const beam = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.15, 0.15), beamMat);
+          beam.position.set(0, 0.8, 0); beam.name = "laserBeam"; m.add(beam);
+          const glowMat = new THREE.MeshBasicMaterial({ color: C.laser, transparent: true, opacity: 0.2 });
+          const glowBeam = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.4, 0.4), glowMat);
+          glowBeam.position.set(0, 0.8, 0); glowBeam.name = "laserGlow"; m.add(glowBeam);
+          m.userData.t = "laser";
+          m.userData.laserPhase = Math.random() * Math.PI * 2;
         } else {
           m = new THREE.Mesh(
             new THREE.BoxGeometry(1.8, 3.2, 3.5),
@@ -3586,6 +3623,13 @@ const SHOP_ITEMS = [
             hw = 0.65;
             hd = 0.35;
             oh = 2.4;
+          } else if (o.userData.t === "laser") {
+            hw = 0.75;
+            hd = 0.3;
+            // Laser beam oscillates - get Y from laserPhase
+            const lY = 0.5 + Math.sin(o.userData.laserPhase || 0) * 0.8;
+            if (Math.abs(py - lY) > 0.55) continue; // jumped over or ducked under
+            oh = lY + 0.5;
           } else if (o.userData.t === "gateBlocked") {
             hw = 0.9;
             hd = 0.35;
