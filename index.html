@@ -606,10 +606,10 @@
         background: #000 !important;
       }
       body.event-night canvas {
-        filter: brightness(0.15);
+        filter: brightness(0.35);
       }
       body.event-night #speed-vignette {
-        background: radial-gradient(ellipse at center, transparent 20%, rgba(0,0,0,0.95) 70%) !important;
+        background: radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,0.75) 75%) !important;
       }
       body.event-fog #speed-vignette {
         opacity: 0.4;
@@ -1460,14 +1460,27 @@ const SHOP_ITEMS = [
       }
 
       function chooseSpawnLane() {
-        const options = [0, 1, 2];
-        const idx = options.indexOf(lastSpawnLane);
-        if (idx >= 0) options.splice(idx, 1);
-        if (difficultyLevel <= 1 && Math.random() < 0.55) {
-          return options[Math.floor(Math.random() * options.length)];
+        // Определяем текущую полосу игрока
+        const playerLane = LANES.indexOf(LANES.reduce((closest, lane) =>
+          Math.abs(lane - player.position.x) < Math.abs(closest - player.position.x) ? lane : closest
+        ));
+        // На высокой скорости — проход рядом с игроком (±1 полоса)
+        const nearby = [playerLane];
+        if (playerLane > 0) nearby.push(playerLane - 1);
+        if (playerLane < 2) nearby.push(playerLane + 1);
+        // Чем выше сложность, тем чаще проход рядом
+        const nearbyChance = Math.min(0.85, 0.5 + difficultyLevel * 0.07);
+        if (Math.random() < nearbyChance) {
+          // Не повторять ту же полосу подряд часто
+          const filtered = nearby.filter(l => l !== lastSpawnLane);
+          if (filtered.length > 0 && Math.random() < 0.6) {
+            return filtered[Math.floor(Math.random() * filtered.length)];
+          }
+          return nearby[Math.floor(Math.random() * nearby.length)];
         }
-        options.push(lastSpawnLane);
-        return options[Math.floor(Math.random() * options.length)];
+        // Иногда — любая полоса (для разнообразия)
+        const all = [0, 1, 2].filter(l => l !== lastSpawnLane);
+        return all[Math.floor(Math.random() * all.length)];
       }
 
       function loadShopState() {
@@ -3056,6 +3069,35 @@ const SHOP_ITEMS = [
         powerups.push(g);
       }
 
+
+      // ═══ Server Achievements Sync ═══
+      const ACHIEVE_API = "/api/achievements/";
+      let serverPlayerId = localStorage.getItem("nprunner_player_id");
+      if (!serverPlayerId) {
+        serverPlayerId = "player_" + Math.random().toString(36).slice(2, 10);
+        localStorage.setItem("nprunner_player_id", serverPlayerId);
+      }
+
+      async function syncAchievements(finalScore, finalCoins) {
+        try {
+          const unlocked = [];
+          if (stats.achievements) {
+            for (const [k, v] of Object.entries(stats.achievements)) {
+              if (v) unlocked.push(k);
+            }
+          }
+          await fetch(ACHIEVE_API + serverPlayerId, {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({
+              score: finalScore || score,
+              coins: finalCoins || sessionStats.coins,
+              achievements: unlocked,
+            }),
+          });
+        } catch(e) { console.warn("sync fail:", e); }
+      }
+
       // ═══ Particles ═══
       function spawnParticles(pos, color, count) {
         for (let i = 0; i < count; i++) {
@@ -3399,6 +3441,7 @@ const SHOP_ITEMS = [
       }
 
       function showGameOverMenu() {
+        syncAchievements(score, sessionStats.coins);
         gameState = "gameover";
 
         document.getElementById("title").textContent = "GAME OVER";
