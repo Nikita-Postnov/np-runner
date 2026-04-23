@@ -1459,28 +1459,44 @@ const SHOP_ITEMS = [
         return "tall";
       }
 
-      function chooseSpawnLane() {
+      function chooseSpawnLane(spawnZ = null) {
         // Определяем текущую полосу игрока
         const playerLane = LANES.indexOf(LANES.reduce((closest, lane) =>
           Math.abs(lane - player.position.x) < Math.abs(closest - player.position.x) ? lane : closest
         ));
+        // Время игрока на смену 1 полосы: ~17 кадров (экспоненциальное сглаживание 0.18)
+        // Добавим запас 25% чтобы игрок успевал с комфортом
+        const FRAMES_PER_LANE = 22;
+        // Проверка достижимости: возвращает true если игрок успеет перестроиться
+        function isReachable(targetLane) {
+          if (spawnZ === null) return true; // без z-параметра не проверяем
+          const distance = player.position.z - spawnZ; // игрок движется к -Z, spawnZ дальше игрока
+          // Скорость — это сколько единиц мир движется за кадр
+          const framesUntilHit = Math.abs(distance) / Math.max(speed, 0.01);
+          const lanesDiff = Math.abs(targetLane - playerLane);
+          return framesUntilHit > lanesDiff * FRAMES_PER_LANE;
+        }
         // На высокой скорости — проход рядом с игроком (±1 полоса)
         const nearby = [playerLane];
         if (playerLane > 0) nearby.push(playerLane - 1);
         if (playerLane < 2) nearby.push(playerLane + 1);
+        // Фильтруем только достижимые полосы
+        const reachableNearby = nearby.filter(isReachable);
+        const useNearby = reachableNearby.length > 0 ? reachableNearby : nearby;
         // Чем выше сложность, тем чаще проход рядом
         const nearbyChance = Math.min(0.85, 0.5 + difficultyLevel * 0.07);
         if (Math.random() < nearbyChance) {
-          // Не повторять ту же полосу подряд часто
-          const filtered = nearby.filter(l => l !== lastSpawnLane);
+          const filtered = useNearby.filter(l => l !== lastSpawnLane);
           if (filtered.length > 0 && Math.random() < 0.6) {
             return filtered[Math.floor(Math.random() * filtered.length)];
           }
-          return nearby[Math.floor(Math.random() * nearby.length)];
+          return useNearby[Math.floor(Math.random() * useNearby.length)];
         }
-        // Иногда — любая полоса (для разнообразия)
-        const all = [0, 1, 2].filter(l => l !== lastSpawnLane);
-        return all[Math.floor(Math.random() * all.length)];
+        // Иногда — любая достижимая полоса
+        const allLanes = [0, 1, 2].filter(l => l !== lastSpawnLane);
+        const reachableAll = allLanes.filter(isReachable);
+        const useAll = reachableAll.length > 0 ? reachableAll : allLanes;
+        return useAll[Math.floor(Math.random() * useAll.length)];
       }
 
       function loadShopState() {
@@ -2188,7 +2204,7 @@ const SHOP_ITEMS = [
       function createPattern(z, forcedSafeLane = null) {
         const mode = getCurrentMode();
         const effDifficulty = getEffectiveDifficulty();
-        const safeLane = forcedSafeLane == null ? chooseSpawnLane() : forcedSafeLane;
+        const safeLane = forcedSafeLane == null ? chooseSpawnLane(z) : forcedSafeLane;
         const blockedLanes = [0, 1, 2].filter((lane) => lane !== safeLane);
 
         let hardWallChance = 0.12 + effDifficulty * 0.05;
@@ -2273,7 +2289,7 @@ const SHOP_ITEMS = [
 
       // ═══ Gate Pattern — walls across all lanes, one passable ═══
       function createGatePattern(z) {
-        const safeLane = chooseSpawnLane();
+        const safeLane = chooseSpawnLane(z);
         const gateMat = new THREE.MeshPhongMaterial({
           color: C.gateBlocked,
           emissive: 0x3a0000,
