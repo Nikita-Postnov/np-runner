@@ -786,7 +786,8 @@
         score = 0,
         coins = 0,
         best = 0,
-        walletCoins = 0;
+        walletCoins = 0,
+        runStartTime = 0;
       let ownedShopItems = { default: true },
         selectedSkin = "default";
       let jumping = false,
@@ -997,6 +998,41 @@ const SHOP_ITEMS = [
           title: "Охотник за power-up",
           text: "Подберите 25 power-up суммарно.",
           reward: 150,
+        },
+        score10000: {
+          title: "Десятка",
+          text: "Наберите 10000 очков за забег.",
+          reward: 200,
+        },
+        survival60: {
+          title: "Минута славы",
+          text: "Проживите 60 секунд в одном забеге.",
+          reward: 180,
+        },
+        survival180: {
+          title: "Марафонец",
+          text: "Проживите 3 минуты в одном забеге.",
+          reward: 350,
+        },
+        coins200: {
+          title: "Магнат",
+          text: "Соберите 200 монет за забег.",
+          reward: 250,
+        },
+        runs10: {
+          title: "Постоянство",
+          text: "Завершите 10 забегов.",
+          reward: 100,
+        },
+        runs50: {
+          title: "Ветеран",
+          text: "Завершите 50 забегов.",
+          reward: 300,
+        },
+        noDamage: {
+          title: "Неуязвимый",
+          text: "Завершите забег без потери жизней.",
+          reward: 250,
         },
       };
 
@@ -1935,6 +1971,63 @@ const SHOP_ITEMS = [
         }
       }
 
+      // ═══ Daily Challenge ═══
+      const DAILY_CHALLENGES = [
+        { id: "coins50",    title: "Собери 50 монет за забег",   target: 50,   metric: "coins",        reward: 500 },
+        { id: "survive90",  title: "Проживи 90 секунд",          target: 90,   metric: "survival",     reward: 500 },
+        { id: "score8000",  title: "Набери 8000 очков",          target: 8000, metric: "score",        reward: 500 },
+        { id: "power5",     title: "Подбери 5 power-up за забег",target: 5,    metric: "powerupsRun",  reward: 500 },
+        { id: "runs3",      title: "Заверши 3 забега",           target: 3,    metric: "runsToday",    reward: 500 },
+      ];
+      function getTodayKey() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+      }
+      function getDailyChallenge() {
+        const today = getTodayKey();
+        let saved;
+        try { saved = JSON.parse(localStorage.getItem("npr2_daily") || "null"); } catch(e) {}
+        if (saved && saved.date === today) return saved;
+        // Выбираем по дню, чтобы у всех в один день одинаковый
+        const dayNum = Math.floor(Date.parse(today) / 86400000);
+        const challenge = DAILY_CHALLENGES[dayNum % DAILY_CHALLENGES.length];
+        const fresh = { date: today, id: challenge.id, completed: false, runsToday: 0, powerupsRun: 0 };
+        localStorage.setItem("npr2_daily", JSON.stringify(fresh));
+        return fresh;
+      }
+      function saveDailyState(state) {
+        localStorage.setItem("npr2_daily", JSON.stringify(state));
+      }
+      function checkDailyChallenge() {
+        const state = getDailyChallenge();
+        if (state.completed) return;
+        const def = DAILY_CHALLENGES.find(c => c.id === state.id);
+        if (!def) return;
+        let value = 0;
+        if (def.metric === "coins") value = coins;
+        else if (def.metric === "survival") value = (runStartTime > 0) ? (Date.now() - runStartTime) / 1000 : 0;
+        else if (def.metric === "score") value = score;
+        else if (def.metric === "powerupsRun") value = state.powerupsRun || 0;
+        else if (def.metric === "runsToday") value = state.runsToday || 0;
+        if (value >= def.target) {
+          state.completed = true;
+          saveDailyState(state);
+          walletCoins += def.reward;
+          saveShopState();
+          updateWalletLabels();
+          showBanner(`🎯 Daily Challenge выполнен! +${def.reward}`);
+        }
+      }
+      function showDailyBanner() {
+        const state = getDailyChallenge();
+        const def = DAILY_CHALLENGES.find(c => c.id === state.id);
+        if (!def) return;
+        if (state.completed) {
+          showBanner(`✅ Daily выполнен: ${def.title}`);
+        } else {
+          showBanner(`🎯 Daily: ${def.title} (+${def.reward})`);
+        }
+      }
       function unlockAchievement(id) {
         if (achievements[id]) return;
         const def = ACHIEVEMENT_DEFS[id];
@@ -1949,10 +2042,23 @@ const SHOP_ITEMS = [
 
       function checkAchievements() {
         if ((stats.runs || 0) >= 1) unlockAchievement("firstRun");
+        if ((stats.runs || 0) >= 10) unlockAchievement("runs10");
+        if ((stats.runs || 0) >= 50) unlockAchievement("runs50");
         if (score >= 5000 || best >= 5000) unlockAchievement("score5000");
+        if (score >= 10000 || best >= 10000) unlockAchievement("score10000");
         if (coins >= 80) unlockAchievement("coins80");
+        if (coins >= 200) unlockAchievement("coins200");
         if (walletCoins >= 1000) unlockAchievement("richWallet");
         if ((stats.powerups || 0) >= 25) unlockAchievement("power25");
+        // Время забега в секундах
+        const runTime = (typeof runStartTime === "number" && runStartTime > 0)
+          ? (Date.now() - runStartTime) / 1000 : 0;
+        if (runTime >= 60) unlockAchievement("survival60");
+        if (runTime >= 180) unlockAchievement("survival180");
+        // Без потери жизней — если забег закончился с полным здоровьем
+        if (typeof lives === "number" && typeof maxLives === "number" && lives >= maxLives && score > 0) {
+          unlockAchievement("noDamage");
+        }
       }
 
       function updateMenuMeta() {
@@ -3516,6 +3622,15 @@ const SHOP_ITEMS = [
         clock.getDelta();
 
         stats.runs = (stats.runs || 0) + 1;
+        runStartTime = Date.now();
+        // Daily Challenge: увеличиваем счётчик забегов за сегодня и обнуляем powerupsRun
+        try {
+          const dstate = getDailyChallenge();
+          dstate.runsToday = (dstate.runsToday || 0) + 1;
+          dstate.powerupsRun = 0;
+          saveDailyState(dstate);
+          showDailyBanner();
+        } catch(e) {}
         score = 0;
         scoreFloat = 0;
         coins = 0;
@@ -3743,6 +3858,7 @@ const SHOP_ITEMS = [
             const mul = hasBoost ? 2 : 1;
             const award = getCoinValue() * mul;
             coins += award;
+            try { checkDailyChallenge(); } catch(e) {}
             walletCoins += award;
             stats.totalCoins = (stats.totalCoins || 0) + award;
             saveShopState();
@@ -3783,6 +3899,12 @@ const SHOP_ITEMS = [
               boostSpeedMul = 1.5;
             }
             stats.powerups = (stats.powerups || 0) + 1;
+            try {
+              const dstate = getDailyChallenge();
+              dstate.powerupsRun = (dstate.powerupsRun || 0) + 1;
+              saveDailyState(dstate);
+              checkDailyChallenge();
+            } catch(e) {}
             sessionStats.powerups = (sessionStats.powerups || 0) + 1;
             playSound("power");
             flashFX(
