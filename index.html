@@ -768,7 +768,7 @@
         obs: [0xff3d00, 0xff6d00, 0xffab00],
         spinning: 0xe040fb,
         laser: 0xff0000,
-        moving: 0xff6e40,
+        pillar: 0xff5252,
         gate: 0x76ff03,
         gateBlocked: 0xd50000,
         corridor: 0xffd740,
@@ -1471,20 +1471,20 @@ const SHOP_ITEMS = [
 
       function chooseObstacleType() {
         const weightsByLevel = [
-          { low: 38, tall: 34, duck: 16, train: 12, spinning: 0, moving: 0, laser: 0 },
-          { low: 32, tall: 28, duck: 20, train: 12, spinning: 4, moving: 4, laser: 0 },
-          { low: 28, tall: 24, duck: 22, train: 14, spinning: 6, moving: 6, laser: 0 },
-          { low: 24, tall: 22, duck: 24, train: 14, spinning: 8, moving: 8, laser: 8 },
-          { low: 22, tall: 20, duck: 24, train: 16, spinning: 9, moving: 9, laser: 6 },
-          { low: 18, tall: 18, duck: 26, train: 18, spinning: 10, moving: 10, laser: 8 },
-          { low: 16, tall: 16, duck: 26, train: 20, spinning: 11, moving: 11, laser: 10 },
+          { low: 38, tall: 34, duck: 16, train: 12, spinning: 0, pillar: 0, laser: 0 },
+          { low: 32, tall: 28, duck: 20, train: 12, spinning: 4, pillar: 4, laser: 0 },
+          { low: 28, tall: 24, duck: 22, train: 14, spinning: 6, pillar: 6, laser: 0 },
+          { low: 24, tall: 22, duck: 24, train: 14, spinning: 8, pillar: 8, laser: 8 },
+          { low: 22, tall: 20, duck: 24, train: 16, spinning: 9, pillar: 9, laser: 6 },
+          { low: 18, tall: 18, duck: 26, train: 18, spinning: 10, pillar: 10, laser: 8 },
+          { low: 16, tall: 16, duck: 26, train: 20, spinning: 11, pillar: 11, laser: 10 },
         ];
         const weights = { ...weightsByLevel[difficultyLevel] };
         if (lastObstacleType === "train") weights.train *= 0.45;
         if (lastObstacleType === "duck") weights.duck *= 0.55;
         if (lastObstacleType === "low") weights.low *= 0.65;
         if (lastObstacleType === "spinning") weights.spinning *= 0.4;
-        if (lastObstacleType === "moving") weights.moving *= 0.4;
+        if (lastObstacleType === "pillar") weights.pillar *= 0.4;
         if (lastObstacleType === "laser") weights.laser *= 0.4;
         const total = Object.values(weights).reduce((a, b) => a + b, 0);
         let r = Math.random() * total;
@@ -2344,7 +2344,7 @@ const SHOP_ITEMS = [
           }
         }
 
-        const blockTypes = ["tall", "train", "spinning", "moving", "laser"];
+        const blockTypes = ["tall", "train", "spinning", "pillar", "laser"];
         const bWeights = [30, 20, 10, 10, difficultyLevel >= 2 ? 8 : 0];
         let bTotal = bWeights.reduce((a,b) => a+b, 0);
         let bR = Math.random() * bTotal;
@@ -2933,14 +2933,65 @@ const SHOP_ITEMS = [
         let m;
 
         if (type === "low") {
-          m = new THREE.Mesh(
+          m = new THREE.Group();
+          // Основной барьер — ЗЕЛЁНЫЙ (= "можно перепрыгнуть")
+          const lowBody = new THREE.Mesh(
             new THREE.BoxGeometry(1.8, 0.8, 0.6),
             new THREE.MeshPhongMaterial({
-              color: C.obs[0],
-              emissive: 0x4a0000,
+              color: 0x4caf50,
+              emissive: 0x1b5e20,
+              shininess: 60,
             }),
           );
-          m.position.y = 0.4;
+          lowBody.position.y = 0.4;
+          lowBody.castShadow = true;
+          m.add(lowBody);
+          // Белые горизонтальные полосы (как на дорожном барьере)
+          const stripeMat = new THREE.MeshBasicMaterial({
+            color: 0xffffff,
+          });
+          for (let i = 0; i < 2; i++) {
+            const stripe = new THREE.Mesh(
+              new THREE.BoxGeometry(1.82, 0.08, 0.61),
+              stripeMat,
+            );
+            stripe.position.y = 0.2 + i * 0.4;
+            m.add(stripe);
+          }
+          // 3 зелёные стрелки ↑ ВВЕРХ над препятствием (подсказка "прыгай")
+          const arrowMat = new THREE.MeshBasicMaterial({
+            color: 0x69f0ae,
+            transparent: true,
+            opacity: 0.95,
+          });
+          for (let i = -1; i <= 1; i++) {
+            const arrowGroup = new THREE.Group();
+            // Вертикальная палочка стрелки
+            const stem = new THREE.Mesh(
+              new THREE.BoxGeometry(0.06, 0.32, 0.06),
+              arrowMat,
+            );
+            stem.position.y = -0.06;
+            arrowGroup.add(stem);
+            // Левая часть наконечника (вверх)
+            const tipL = new THREE.Mesh(
+              new THREE.BoxGeometry(0.18, 0.08, 0.06),
+              arrowMat,
+            );
+            tipL.position.set(-0.05, 0.08, 0);
+            tipL.rotation.z = -Math.PI / 4;
+            arrowGroup.add(tipL);
+            // Правая часть наконечника (вверх)
+            const tipR = new THREE.Mesh(
+              new THREE.BoxGeometry(0.18, 0.08, 0.06),
+              arrowMat,
+            );
+            tipR.position.set(0.05, 0.08, 0);
+            tipR.rotation.z = Math.PI / 4;
+            arrowGroup.add(tipR);
+            arrowGroup.position.set(i * 0.5, 1.25, 0.3);
+            m.add(arrowGroup);
+          }
           m.userData.t = "low";
         } else if (type === "tall") {
           m = new THREE.Mesh(
@@ -2954,13 +3005,20 @@ const SHOP_ITEMS = [
           m.userData.t = "tall";
         } else if (type === "duck") {
           m = new THREE.Group();
+          // Опорные столбы — тёмные, фоновые
           const postMat = new THREE.MeshPhongMaterial({
-            color: 0x666a86,
-            emissive: 0x111320,
+            color: 0x444444,
+            emissive: 0x111111,
           });
+          // Балка — ярко-ЖЁЛТАЯ (как опасный знак)
           const beamMat = new THREE.MeshPhongMaterial({
-            color: 0x00bcd4,
-            emissive: 0x044a55,
+            color: 0xffeb3b,
+            emissive: 0x665500,
+            shininess: 80,
+          });
+          // Чёрные диагональные полоски опасности
+          const stripeMat = new THREE.MeshBasicMaterial({
+            color: 0x000000,
           });
           const leftPost = new THREE.Mesh(
             new THREE.BoxGeometry(0.16, 2.2, 0.16),
@@ -2976,6 +3034,7 @@ const SHOP_ITEMS = [
           rightPost.position.set(0.72, 1.1, 0);
           rightPost.castShadow = true;
           m.add(rightPost);
+          // Главная балка — жёлтая
           const beam = new THREE.Mesh(
             new THREE.BoxGeometry(1.75, 0.32, 0.5),
             beamMat,
@@ -2983,7 +3042,55 @@ const SHOP_ITEMS = [
           beam.position.set(0, 1.45, 0);
           beam.castShadow = true;
           m.add(beam);
+          // Чёрные диагональные полоски на балке (стандартный знак опасности)
+          for (let i = -3; i <= 3; i++) {
+            const stripe = new THREE.Mesh(
+              new THREE.BoxGeometry(0.12, 0.34, 0.51),
+              stripeMat,
+            );
+            stripe.position.set(i * 0.22, 1.45, 0);
+            stripe.rotation.z = Math.PI / 6;
+            m.add(stripe);
+          }
+          // 3 жёлтые стрелки ↓ под балкой — подсказка "пригнись"
+          const arrowMat = new THREE.MeshBasicMaterial({
+            color: 0xffeb3b,
+            transparent: true,
+            opacity: 0.95,
+          });
+          for (let i = -1; i <= 1; i++) {
+            const arrowGroup = new THREE.Group();
+            // Палочка стрелки
+            const stem = new THREE.Mesh(
+              new THREE.BoxGeometry(0.06, 0.32, 0.06),
+              arrowMat,
+            );
+            stem.position.y = 0.06;
+            arrowGroup.add(stem);
+            // Левая часть наконечника
+            const tipL = new THREE.Mesh(
+              new THREE.BoxGeometry(0.18, 0.08, 0.06),
+              arrowMat,
+            );
+            tipL.position.set(-0.05, -0.08, 0);
+            tipL.rotation.z = Math.PI / 4;
+            arrowGroup.add(tipL);
+            // Правая часть наконечника
+            const tipR = new THREE.Mesh(
+              new THREE.BoxGeometry(0.18, 0.08, 0.06),
+              arrowMat,
+            );
+            tipR.position.set(0.05, -0.08, 0);
+            tipR.rotation.z = -Math.PI / 4;
+            arrowGroup.add(tipR);
+            arrowGroup.position.set(i * 0.5, 1.05, 0.3);
+            m.add(arrowGroup);
+          }
           m.userData.t = "duck";
+          m.userData.arrows = []; // для пульсации
+          m.children.forEach(c => {
+            if (c.type === "Group") m.userData.arrows.push(c);
+          });
         } else if (type === "spinning") {
           // Spinning cross-blade — can't jump over, must dodge to another lane
           m = new THREE.Group();
@@ -3024,40 +3131,46 @@ const SHOP_ITEMS = [
           m.add(sRing);
           m.position.y = 1.4;
           m.userData.t = "spinning";
-        } else if (type === "moving") {
-          // Moving obstacle — drifts between two lanes
+        } else if (type === "pillar") {
+          // Pillar — статичный высокий узкий столб (нельзя перепрыгнуть, нужно сместиться вбок)
           m = new THREE.Group();
-          const movBody = new THREE.Mesh(
-            new THREE.BoxGeometry(1.4, 2.4, 0.7),
+          const pillarBody = new THREE.Mesh(
+            new THREE.BoxGeometry(0.6, 3.0, 0.6),
             new THREE.MeshPhongMaterial({
-              color: C.moving,
-              emissive: 0x4a1800,
-              shininess: 60,
+              color: C.pillar,
+              emissive: 0x4a0000,
+              shininess: 80,
             }),
           );
-          movBody.position.y = 1.2;
-          movBody.castShadow = true;
-          m.add(movBody);
-          const arrowMat = new THREE.MeshBasicMaterial({
-            color: 0xffab40,
-            transparent: true,
-            opacity: 0.6,
+          pillarBody.position.y = 1.5;
+          pillarBody.castShadow = true;
+          m.add(pillarBody);
+          // Decorative top cap
+          const capMat = new THREE.MeshPhongMaterial({
+            color: 0xff8a80,
+            emissive: 0x661111,
+            shininess: 100,
           });
-          const arrowL = new THREE.Mesh(
-            new THREE.BoxGeometry(0.12, 0.5, 0.12),
-            arrowMat,
+          const cap = new THREE.Mesh(
+            new THREE.BoxGeometry(0.8, 0.2, 0.8),
+            capMat,
           );
-          arrowL.position.set(-0.8, 1.2, 0);
-          m.add(arrowL);
-          const arrowR = arrowL.clone();
-          arrowR.position.set(0.8, 1.2, 0);
-          m.add(arrowR);
-          m.userData.t = "moving";
-          const targetLane = lane === 0 ? 1 : lane === 2 ? 1 : (Math.random() < 0.5 ? 0 : 2);
-          m.userData.originX = LANES[lane];
-          m.userData.targetX = LANES[targetLane];
-          m.userData.movePhase = Math.random() * Math.PI * 2;
-          m.userData.moveSpeed = 1.6 + Math.random() * 0.6;
+          cap.position.y = 3.1;
+          cap.castShadow = true;
+          m.add(cap);
+          // Warning stripes
+          const stripeMat = new THREE.MeshBasicMaterial({
+            color: 0xffeb3b,
+          });
+          for (let i = 0; i < 3; i++) {
+            const stripe = new THREE.Mesh(
+              new THREE.BoxGeometry(0.62, 0.15, 0.62),
+              stripeMat,
+            );
+            stripe.position.y = 0.5 + i * 0.9;
+            m.add(stripe);
+          }
+          m.userData.t = "pillar";
         } else if (type === "laser") {
           m = new THREE.Group();
           const pillarMat = new THREE.MeshPhongMaterial({ color: 0x333333, emissive: 0x111111 });
@@ -3071,6 +3184,42 @@ const SHOP_ITEMS = [
           const glowMat = new THREE.MeshBasicMaterial({ color: C.laser, transparent: true, opacity: 0.2 });
           const glowBeam = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.4, 0.4), glowMat);
           glowBeam.position.set(0, 0.8, 0); glowBeam.name = "laserGlow"; m.add(glowBeam);
+          // Стрелки-подсказки: ↑ (прыгай) сверху и ↓ (присядь) под лазером — выбирай по фазе
+          const arrowMat = new THREE.MeshBasicMaterial({
+            color: 0xff5252,
+            transparent: true,
+            opacity: 0.95,
+          });
+          // Стрелка ↑ ВВЕРХ (на левом столбе сверху)
+          const arrowUp = new THREE.Group();
+          const upStem = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.3, 0.06), arrowMat);
+          upStem.position.y = -0.05;
+          arrowUp.add(upStem);
+          const upTipL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.07, 0.06), arrowMat);
+          upTipL.position.set(-0.05, 0.08, 0);
+          upTipL.rotation.z = -Math.PI / 4;
+          arrowUp.add(upTipL);
+          const upTipR = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.07, 0.06), arrowMat);
+          upTipR.position.set(0.05, 0.08, 0);
+          upTipR.rotation.z = Math.PI / 4;
+          arrowUp.add(upTipR);
+          arrowUp.position.set(-1.05, 2.3, 0.3);
+          m.add(arrowUp);
+          // Стрелка ↓ ВНИЗ (на правом столбе сверху, симметрично)
+          const arrowDown = new THREE.Group();
+          const dnStem = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.3, 0.06), arrowMat);
+          dnStem.position.y = 0.05;
+          arrowDown.add(dnStem);
+          const dnTipL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.07, 0.06), arrowMat);
+          dnTipL.position.set(-0.05, -0.08, 0);
+          dnTipL.rotation.z = Math.PI / 4;
+          arrowDown.add(dnTipL);
+          const dnTipR = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.07, 0.06), arrowMat);
+          dnTipR.position.set(0.05, -0.08, 0);
+          dnTipR.rotation.z = -Math.PI / 4;
+          arrowDown.add(dnTipR);
+          arrowDown.position.set(1.05, 2.3, 0.3);
+          m.add(arrowDown);
           m.userData.t = "laser";
           m.userData.laserPhase = Math.random() * Math.PI * 2;
         } else {
@@ -3771,8 +3920,8 @@ const SHOP_ITEMS = [
           py = player.position.y;
         for (const o of obs) {
           const dz = Math.abs(-o.position.z);
-          // Use current position for moving obstacles
-          const ox = o.userData.t === "moving" ? o.position.x : o.position.x;
+          // Use current position for obstacles
+          const ox = o.position.x;
           const dx = Math.abs(px - ox);
           let hw = 0.8,
             hd = 0.3,
@@ -3793,10 +3942,10 @@ const SHOP_ITEMS = [
             hw = 0.85;
             hd = 0.3;
             oh = 3.0; // Can't jump over spinning blades
-          } else if (o.userData.t === "moving") {
-            hw = 0.65;
+          } else if (o.userData.t === "pillar") {
+            hw = 0.35;
             hd = 0.35;
-            oh = 2.4;
+            oh = 3.0;
           } else if (o.userData.t === "laser") {
             hw = 0.75;
             hd = 0.3;
@@ -4121,12 +4270,7 @@ const SHOP_ITEMS = [
               o.rotation.z += dt * 4.5;
               o.rotation.y += dt * 1.5;
             }
-            // Animate moving obstacles
-            if (o.userData.t === "moving") {
-              o.userData.movePhase += dt * o.userData.moveSpeed;
-              const t = (Math.sin(o.userData.movePhase) + 1) * 0.5;
-              o.position.x = o.userData.originX + (o.userData.targetX - o.userData.originX) * t;
-            }
+            // Pillar — статичный, анимация не нужна
           });
           cObjs.forEach((c) => {
             c.position.z -= mz;
