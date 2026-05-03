@@ -1,0 +1,4260 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,user-scalable=no"
+    />
+    <title>NP Runner v4</title>
+    <link rel="preload" href="/js/three.min.js" as="script">
+<script>
+    // ── Crash guard ──
+    window.onerror = function(msg, url, line, col, err) {
+      console.error('GAME ERROR:', msg, 'at', line + ':' + col, err);
+      return true;
+    };
+    
+    // ── Close guard: подтверждение при закрытии во время игры ──
+    window.addEventListener('beforeunload', function(e) {
+      if (typeof running !== 'undefined' && running) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
+
+    window.addEventListener('unhandledrejection', function(e) {
+      console.error('Unhandled promise:', e.reason);
+      e.preventDefault();
+    });
+    </script>
+
+<style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      body {
+        overflow: hidden;
+        background: #0a0a1a;
+        font-family: "Segoe UI", sans-serif;
+        touch-action: none;
+        -webkit-user-select: none;
+        user-select: none;
+      }
+      canvas {
+        display: block;
+        position: fixed;
+        top: 0;
+        left: 0;
+        z-index: 0;
+        pointer-events: none;
+        transform: none !important;
+        transform-origin: center center;
+        backface-visibility: hidden;
+      }
+      #hud {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        padding: 12px 16px;
+        display: flex;
+        justify-content: space-between;
+        pointer-events: none;
+        z-index: 10;
+      }
+      .hb {
+        background: rgba(0, 0, 0, 0.55);
+        backdrop-filter: blur(10px);
+        border-radius: 12px;
+        padding: 6px 14px;
+        color: #fff;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .hb .l {
+        font-size: 9px;
+        opacity: 0.6;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+      }
+      .hb .v {
+        font-size: 20px;
+        font-weight: 700;
+      }
+      #cd .v {
+        color: #ffd700;
+      }
+      #sd .v {
+        color: #00e5ff;
+      }
+      #powerup-hud {
+        position: fixed;
+        top: 60px;
+        left: 16px;
+        pointer-events: none;
+        z-index: 10;
+        display: flex;
+        gap: 6px;
+      }
+      .pu-icon {
+        background: rgba(0, 0, 0, 0.55);
+        backdrop-filter: blur(10px);
+        border-radius: 8px;
+        padding: 4px 10px;
+        color: #fff;
+        font-size: 13px;
+        font-weight: 600;
+        display: none;
+      }
+      .pu-icon.active {
+        display: block;
+      }
+      #shield-ind {
+        border: 1px solid #00e5ff;
+      }
+      #magnet-ind {
+        border: 1px solid #ff00ff;
+      }
+      #boost-ind {
+        border: 1px solid #ff4400;
+      }
+      #ov {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        padding-top: max(20px, env(safe-area-inset-top));
+        padding-bottom: max(20px, env(safe-area-inset-bottom));
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        z-index: 20;
+        background: rgba(5, 5, 20, 0.88);
+        backdrop-filter: blur(8px);
+        transition: opacity 0.4s;
+      }
+      #ov.h {
+        opacity: 0;
+        pointer-events: none;
+      }
+      #ov h1 {
+        font-size: 42px;
+        font-weight: 800;
+        background: linear-gradient(135deg, #00e5ff, #7c4dff);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        margin-bottom: 6px;
+      }
+      #ov .sub {
+        color: rgba(255, 255, 255, 0.5);
+        font-size: 13px;
+        margin-bottom: 24px;
+      }
+      #ov .st {
+        color: #fff;
+        font-size: 18px;
+        margin-bottom: 6px;
+      }
+      #ov .st span {
+        font-weight: 700;
+      }
+      #ov .st .gold {
+        color: #ffd700;
+      }
+      #ov .st .cyan {
+        color: #00e5ff;
+      }
+      #ov .best {
+        color: rgba(255, 255, 255, 0.5);
+        font-size: 13px;
+        margin-bottom: 24px;
+      }
+      #ov .best span {
+        color: #00e5ff;
+      }
+      #menu-buttons {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        align-items: center;
+      }
+      #pbtn,
+      .sec-btn {
+        color: #fff;
+        border: none;
+        border-radius: 50px;
+        padding: 14px 44px;
+        font-size: 17px;
+        font-weight: 700;
+        cursor: pointer;
+        letter-spacing: 1px;
+        min-width: 320px;
+      }
+      #pbtn {
+        background: linear-gradient(135deg, #7c4dff, #00e5ff);
+        box-shadow: 0 4px 24px rgba(124, 77, 255, 0.4);
+      }
+      .sec-btn {
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        backdrop-filter: blur(8px);
+      }
+      #ctrl {
+        position: fixed;
+        bottom: 20px;
+        left: 0;
+        right: 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0 20px;
+        pointer-events: none;
+        z-index: 15;
+      }
+      #ctrl button {
+        pointer-events: all;
+        background: rgba(0, 0, 0, 0.45);
+        border: 2px solid rgba(255, 255, 255, 0.25);
+        border-radius: 50%;
+        width: 60px;
+        height: 60px;
+        color: #fff;
+        font-size: 24px;
+        backdrop-filter: blur(8px);
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+      }
+      #cmid {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .hint {
+        position: fixed;
+        bottom: 16px;
+        left: 0;
+        right: 0;
+        text-align: center;
+        color: rgba(255, 255, 255, 0.3);
+        font-size: 11px;
+        pointer-events: none;
+        z-index: 10;
+      }
+      #fxflash {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0;
+        z-index: 25;
+        background: radial-gradient(
+          circle at center,
+          rgba(255, 255, 255, 0.18),
+          rgba(0, 229, 255, 0.05) 35%,
+          rgba(0, 0, 0, 0) 70%
+        );
+        transition: opacity 0.18s ease;
+      }
+      .hud-pop {
+        transform: scale(1.12);
+        transition: transform 0.12s ease;
+      }
+      #menu-wallet {
+        display: none;
+        color: #fff;
+        font-size: 18px;
+        margin-bottom: 16px;
+      }
+      #menu-wallet .gold {
+        color: #ffd700;
+        font-weight: 700;
+      }
+      #shop-panel {
+        display: none;
+        width: min(92vw, 760px);
+        max-height: 70vh;
+        overflow: auto;
+        padding-right: 6px;
+      }
+      #shop-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        color: #fff;
+        margin-bottom: 14px;
+        gap: 12px;
+      }
+      #shop-title {
+        font-size: 24px;
+        font-weight: 800;
+      }
+      #shop-balance {
+        font-size: 18px;
+      }
+      #shop-balance .gold {
+        color: #ffd700;
+        font-weight: 700;
+      }
+      #shop-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 12px;
+        width: 100%;
+      }
+      .shop-card {
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 18px;
+        padding: 16px;
+        color: #fff;
+        text-align: left;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+      }
+      .shop-card.selected {
+        border-color: rgba(0, 229, 255, 0.9);
+        box-shadow:
+          0 0 0 1px rgba(0, 229, 255, 0.4),
+          0 10px 28px rgba(0, 229, 255, 0.12);
+      }
+      .shop-card.owned {
+        border-color: rgba(124, 77, 255, 0.45);
+      }
+      .shop-swatch {
+        width: 100%;
+        height: 70px;
+        border-radius: 14px;
+        margin-bottom: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+      }
+      .shop-name {
+        font-size: 18px;
+        font-weight: 700;
+        margin-bottom: 6px;
+      }
+      .shop-desc {
+        font-size: 13px;
+        opacity: 0.72;
+        min-height: 34px;
+        margin-bottom: 12px;
+      }
+      .shop-price {
+        font-size: 15px;
+        margin-bottom: 12px;
+      }
+      .shop-price .gold {
+        color: #ffd700;
+        font-weight: 700;
+      }
+      .shop-btn {
+        width: 100%;
+        padding: 12px 16px;
+        border: none;
+        border-radius: 999px;
+        color: #fff;
+        font-weight: 700;
+        cursor: pointer;
+        background: linear-gradient(135deg, #7c4dff, #00e5ff);
+      }
+      .shop-btn.secondary {
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+      }
+      .shop-btn:disabled,
+      #pbtn:disabled,
+      .sec-btn:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+      #shop-back-btn {
+        margin-top: 16px;
+      }
+
+      #top-banner {
+        position: fixed;
+        top: 14px;
+        left: 50%;
+        transform: translateX(-50%) translateY(-12px);
+        padding: 10px 16px;
+        border-radius: 999px;
+        background: rgba(0, 0, 0, 0.68);
+        color: #fff;
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0.3px;
+        opacity: 0;
+        pointer-events: none;
+        z-index: 30;
+        transition:
+          opacity 0.2s ease,
+          transform 0.2s ease;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+        white-space: nowrap;
+      }
+      #top-banner.show {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+      }
+      #lane-guide {
+        position: fixed;
+        top: 108px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        gap: 8px;
+        z-index: 16;
+        opacity: 0;
+        transition: opacity 0.2s ease;
+        pointer-events: none;
+      }
+      #lane-guide.show {
+        opacity: 1;
+      }
+      .lane-pill {
+        min-width: 56px;
+        text-align: center;
+        padding: 7px 10px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 800;
+        color: rgba(255, 255, 255, 0.65);
+        background: rgba(0, 0, 0, 0.42);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        backdrop-filter: blur(8px);
+      }
+      .lane-pill.safe {
+        color: #fff;
+        border-color: rgba(0, 229, 255, 0.9);
+        box-shadow: 0 0 0 1px rgba(0, 229, 255, 0.35);
+      }
+      .lane-pill.jump {
+        border-color: rgba(255, 213, 79, 0.95);
+        box-shadow: 0 0 0 1px rgba(255, 213, 79, 0.4);
+      }
+      .lane-pill.slide {
+        border-color: rgba(255, 64, 129, 0.95);
+        box-shadow: 0 0 0 1px rgba(255, 64, 129, 0.4);
+      }
+      #mission-bar {
+        position: fixed;
+        top: 148px;
+        left: 50%;
+        transform: translateX(-50%);
+        max-width: min(92vw, 560px);
+        padding: 8px 14px;
+        border-radius: 14px;
+        background: rgba(0, 0, 0, 0.52);
+        color: rgba(255, 255, 255, 0.92);
+        font-size: 12px;
+        text-align: center;
+        z-index: 15;
+        pointer-events: none;
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        display: none;
+      }
+      #mission-bar strong {
+        color: #ffd700;
+      }
+      #menu-stats {
+        width: min(92vw, 760px);
+        margin-bottom: 16px;
+        display: none;
+      }
+      .menu-stat-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+        gap: 10px;
+      }
+      .menu-stat-card {
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 14px;
+        padding: 12px;
+        color: #fff;
+      }
+      .menu-stat-card .k {
+        font-size: 11px;
+        opacity: 0.65;
+        text-transform: uppercase;
+        letter-spacing: 0.8px;
+        margin-bottom: 4px;
+      }
+      .menu-stat-card .v {
+        font-size: 18px;
+        font-weight: 700;
+      }
+      #menu-mission,
+      #daily-info {
+        margin-top: 10px;
+        color: rgba(255, 255, 255, 0.86);
+        font-size: 13px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 12px;
+        padding: 10px 12px;
+      }
+      #menu-mission strong,
+      #daily-info strong {
+        color: #ffd700;
+      }
+      .shop-section-title {
+        grid-column: 1 / -1;
+        color: #fff;
+        font-size: 20px;
+        font-weight: 800;
+        margin-top: 4px;
+      }
+      .shop-section-note {
+        grid-column: 1 / -1;
+        color: rgba(255, 255, 255, 0.66);
+        font-size: 12px;
+        margin-top: -8px;
+        margin-bottom: 2px;
+      }
+      .shop-level {
+        font-size: 13px;
+        opacity: 0.84;
+        margin-bottom: 8px;
+      }
+      .shop-meta {
+        font-size: 12px;
+        opacity: 0.7;
+        margin-bottom: 10px;
+        min-height: 32px;
+      }
+      .shop-badge {
+        display: inline-block;
+        padding: 4px 8px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.08);
+        font-size: 11px;
+        font-weight: 700;
+        margin-bottom: 10px;
+      }
+
+      #run-meta {
+        position: fixed;
+        top: 108px;
+        right: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        z-index: 10;
+        pointer-events: none;
+      }
+      #run-meta .hb {
+        min-width: 120px;
+        text-align: right;
+      }
+      #modeHud .v {
+        font-size: 14px;
+        color: #ffd700;
+      }
+      #comboHud .v {
+        color: #7cffd4;
+      }
+      #timerHud .v {
+        color: #ff8a80;
+      }
+      #mode-info {
+        margin-top: 10px;
+        color: rgba(255, 255, 255, 0.86);
+        font-size: 13px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 12px;
+        padding: 10px 12px;
+      }
+      #mode-info strong {
+        color: #7cffd4;
+      }
+      #milestone-bar {
+        position: fixed;
+        top: 186px;
+        left: 50%;
+        transform: translateX(-50%);
+        max-width: min(92vw, 560px);
+        padding: 8px 14px;
+        border-radius: 14px;
+        background: rgba(124, 77, 255, 0.18);
+        color: rgba(255, 255, 255, 0.95);
+        font-size: 12px;
+        text-align: center;
+        z-index: 15;
+        pointer-events: none;
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(124, 77, 255, 0.28);
+        display: none;
+      }
+      #milestone-bar strong {
+        color: #ffd700;
+      }
+      #speed-vignette {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0;
+        z-index: 9;
+        transition: opacity 0.18s ease;
+        background:
+          radial-gradient(circle at center, rgba(255,255,255,0) 45%, rgba(0,229,255,0.06) 72%, rgba(0,229,255,0.12) 100%);
+      }
+      body.event-night {
+        background: #000 !important;
+      }
+      body.event-night canvas {
+        filter: brightness(0.35);
+      }
+      body.event-night #speed-vignette {
+        background: radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,0.75) 75%) !important;
+      }
+      body.event-fog #speed-vignette {
+        opacity: 0.4;
+        background:
+          radial-gradient(circle at center, rgba(255,255,255,0) 30%, rgba(130,100,255,0.08) 60%, rgba(0,0,0,0.25) 100%);
+      }
+      body.event-corridor #speed-vignette {
+        opacity: 0.35;
+        background:
+          radial-gradient(circle at center, rgba(255,255,255,0) 35%, rgba(255,215,0,0.08) 60%, rgba(255,180,0,0.14) 100%);
+      }
+      #modeBtn {
+        background: rgba(255,255,255,0.08);
+        border: 1px solid rgba(124, 255, 212, 0.22);
+      }
+      #pauseBtn {
+        position: fixed;
+        top: 12px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 21;
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        background: rgba(0, 0, 0, 0.45);
+        color: #fff;
+        font-size: 18px;
+        font-weight: 700;
+        cursor: pointer;
+        backdrop-filter: blur(8px);
+        display: none;
+      }
+
+    </style>
+  </head>
+  <body>
+    <div id="hud">
+      <div class="hb" id="cd">
+        <div class="l">Монеты</div>
+        <div class="v" id="coins">0</div>
+      </div>
+      <div class="hb" id="sd">
+        <div class="l">Счёт</div>
+        <div class="v" id="score">0</div>
+      </div>
+    </div>
+
+    <div id="run-meta">
+      <div class="hb" id="modeHud">
+        <div class="l">Режим</div>
+        <div class="v" id="modeLabel">Классика</div>
+      </div>
+      <div class="hb" id="comboHud">
+        <div class="l">Комбо</div>
+        <div class="v" id="comboValue">x1.0</div>
+      </div>
+      <div class="hb" id="timerHud" style="display:none">
+        <div class="l">Время</div>
+        <div class="v" id="timeValue">90</div>
+      </div>
+    </div>
+    <div id="top-banner"></div>
+    <button id="pauseBtn" title="Пауза">⏸</button>
+    <div id="mission-bar"></div>
+    <div id="milestone-bar"></div>
+    <div id="speed-vignette"></div>
+    <div id="powerup-hud">
+      <div class="pu-icon" id="shield-ind">🛡️ <span class="pt"></span></div>
+      <div class="pu-icon" id="magnet-ind">🧲 <span class="pt"></span></div>
+      <div class="pu-icon" id="boost-ind">⚡ Буст</div>
+    </div>
+    <div id="ov">
+      <h1 id="title">NP Runner</h1>
+      <div class="sub" id="subtitle">Endless Runner</div>
+      <div class="st" id="fs" style="display: none">
+        Счёт: <span class="cyan" id="fsv">0</span>
+      </div>
+      <div class="st" id="fc" style="display: none">
+        Монеты: <span class="gold" id="fcv">0</span>
+      </div>
+      <div class="best" id="bs" style="display: none">
+        Рекорд: <span id="bsv">0</span>
+      </div>
+      <div id="menu-wallet">
+        Кошелёк: <span class="gold" id="walletCoins">0</span>
+      </div>
+      <div id="menu-stats">
+        <div class="menu-stat-grid">
+          <div class="menu-stat-card"><div class="k">Версия</div><div class="v" id="statVersion">-</div></div>
+          <div class="menu-stat-card"><div class="k">Лучший счёт</div><div class="v" id="statBest">0</div></div>
+          <div class="menu-stat-card"><div class="k">Забегов</div><div class="v" id="statRuns">0</div></div>
+          <div class="menu-stat-card"><div class="k">Всего монет</div><div class="v" id="statCoins">0</div></div>
+          <div class="menu-stat-card"><div class="k">Достижений</div><div class="v" id="statAchievements">0</div></div>
+          <div class="menu-stat-card"><div class="k">Макс. уровень</div><div class="v" id="statDifficulty">1</div></div>
+        </div>
+        <div id="mode-info"></div>
+        <div id="menu-mission"></div>
+        <div id="daily-info"></div>
+      </div>
+      <div id="menu-buttons">
+        <button id="pbtn">ИГРАТЬ</button>
+        <button id="modeBtn" class="sec-btn">РЕЖИМ: КЛАССИКА</button>
+        <button id="shopBtn" class="sec-btn">МАГАЗИН</button>
+        <button id="dailyBtn" class="sec-btn">ЕЖЕДНЕВНАЯ НАГРАДА</button>
+        <button id="exitBtn" class="sec-btn">ВЫХОД</button>
+        <button id="menuBtn" class="sec-btn" style="display: none">
+          ВЕРНУТЬСЯ В ГЛАВНОЕ МЕНЮ
+        </button>
+      </div>
+      <div id="shop-panel">
+        <div id="shop-top">
+          <div id="shop-title">Магазин</div>
+          <div id="shop-balance">
+            Монеты: <span class="gold" id="shopCoins">0</span>
+          </div>
+        </div>
+        <div id="shop-grid"></div>
+        <button id="shopBackBtn" class="sec-btn">НАЗАД</button>
+      </div>
+    </div>
+    <div class="hint" id="hint">
+      ← → смена полосы · ↑ прыжок через низкие · ↓ подкат под перекладины
+    </div>
+    <div id="ctrl">
+      <button id="btnL">◀</button>
+      <div id="cmid">
+        <button id="btnJ">▲</button><button id="btnS">▼</button>
+      </div>
+      <button id="btnR">▶</button>
+    </div>
+    <div id="fxflash"></div>
+    <script>
+      // LIVE_FROM_ROOT_PATCH_20260330_V1
+      // ═══ Constants ═══
+      const LW = 2.2,
+        LANES = [-LW, 0, LW],
+        SI = 0.25,
+        SM = 0.65,
+        SA = 0.00003;
+      const SD = 80,
+        DD = -15,
+        MG = 12;
+      const C = {
+        ground: 0x1a1a2e,
+        ground2: 0x16213e,
+        player: 0x7c4dff,
+        glow: 0x00e5ff,
+        coin: 0xffd700,
+        wall: 0x0f3460,
+        sky1: 0x0a0a1a,
+        sky2: 0x1a0a2e,
+        shield: 0x00e5ff,
+        magnet: 0xff00ff,
+        boost: 0xff4400,
+        obs: [0xff3d00, 0xff6d00, 0xffab00],
+        spinning: 0xe040fb,
+        laser: 0xff0000,
+        moving: 0xff6e40,
+        gate: 0x76ff03,
+        gateBlocked: 0xd50000,
+        corridor: 0xffd740,
+        bldg: [0x0a1628, 0x0c1a30, 0x0e1e38, 0x101830],
+      };
+
+      // ═══ State ═══
+      let scene,
+        camera,
+        renderer,
+        player,
+        pLane = 1,
+        tX = 0;
+      let speed = SI,
+        score = 0,
+        coins = 0,
+        best = 0,
+        walletCoins = 0,
+        runStartTime = 0;
+      let ownedShopItems = { default: true },
+        selectedSkin = "default";
+      let jumping = false,
+        jV = 0,
+        sliding = false,
+        sT = 0;
+      let running = false,
+        dead = false,
+        deadTimer = 0;
+      let gameState = "menu"; // menu | playing | gameover
+      let obs = [],
+        cObjs = [],
+        gTiles = [],
+        wL = [],
+        wR = [],
+        buildings = [];
+      let particles = [],
+        powerups = [];
+      let nOZ = 30,
+        clock;
+      // Power-up state
+      let hasShield = false,
+        shieldTimer = 0;
+      let hasMagnet = false,
+        magnetTimer = 0;
+      let hasBoost = false,
+        boostTimer = 0,
+        boostSpeedMul = 1;
+      let runPhase = 0;
+      let difficultyLevel = 0,
+        maxRuntimeSpeed = SM,
+        spawnGapMin = MG,
+        spawnGapVar = 10,
+        lastSpawnLane = 1,
+        lastObstacleType = "tall";
+      let audioCtx = null,
+        audioUnlocked = false;
+      
+const SHOP_ITEMS = [
+        {
+          id: "default",
+          name: "Неон",
+          price: 0,
+          color: 0x7c4dff,
+          emissive: 0x3a1f8a,
+          glow: 0x00e5ff,
+          desc: "Стартовый скин",
+        },
+        {
+          id: "emerald",
+          name: "Изумруд",
+          price: 120,
+          color: 0x00c853,
+          emissive: 0x0b4d2a,
+          glow: 0x69f0ae,
+          desc: "Яркий зелёный стиль",
+        },
+        {
+          id: "crimson",
+          name: "Кримсон",
+          price: 240,
+          color: 0xff1744,
+          emissive: 0x5a1020,
+          glow: 0xff8a80,
+          desc: "Агрессивный красный стиль",
+        },
+        {
+          id: "gold",
+          name: "Золото",
+          price: 420,
+          color: 0xffd54f,
+          emissive: 0x6b5200,
+          glow: 0xfff59d,
+          desc: "Премиальный золотой скин",
+        },
+        {
+          id: "ice",
+          name: "Лёд",
+          price: 650,
+          color: 0x80d8ff,
+          emissive: 0x16425c,
+          glow: 0x18ffff,
+          desc: "Холодное голубое свечение",
+        },
+      ];
+      const GAME_VERSION = "1.5.0";
+      const STORAGE = {
+        best: "npr2_b",
+        wallet: "npr2_wallet",
+        shopOwned: "npr2_shop_owned",
+        shopSelected: "npr2_shop_selected",
+        upgrades: "npr2_shop_upgrades",
+        consumables: "npr2_shop_consumables",
+        stats: "npr2_stats",
+        achievements: "npr2_achievements",
+        mission: "npr2_active_mission",
+        daily: "npr2_daily_reward",
+        modeRecords: "npr2_mode_records",
+        selectedMode: "npr2_selected_mode",
+      };
+      const UPGRADE_DEFS = [
+        {
+          id: "shieldPlus",
+          name: "Щит +",
+          prices: [170, 330, 560],
+          desc: "Увеличивает длительность щита на 2 сек. за уровень.",
+        },
+        {
+          id: "magnetPlus",
+          name: "Магнит +",
+          prices: [180, 350, 590],
+          desc: "Увеличивает длительность и радиус магнита.",
+        },
+        {
+          id: "boostPlus",
+          name: "Буст +",
+          prices: [190, 370, 620],
+          desc: "Увеличивает длительность буста.",
+        },
+        {
+          id: "powerChance",
+          name: "Шанс power-up",
+          prices: [210, 410, 680],
+          desc: "Повышает шанс появления power-up на трассе.",
+        },
+        {
+          id: "coinValue",
+          name: "Ценность монет",
+          prices: [220, 430, 700],
+          desc: "Каждая монета приносит на 1 больше за уровень.",
+        },
+      ];
+      const CONSUMABLE_DEFS = [
+        {
+          id: "revive",
+          name: "Воскрешение",
+          price: 260,
+          max: 5,
+          desc: "Автоматически спасает один раз за забег и даёт краткий щит.",
+        },
+      ];
+      const MISSION_POOL = [
+        {
+          id: "coins40",
+          type: "coinsRun",
+          target: 40,
+          reward: 120,
+          label: "Собери 40 монет за один забег",
+        },
+        {
+          id: "score5000",
+          type: "scoreRun",
+          target: 5000,
+          reward: 170,
+          label: "Набери 5000 очков за один забег",
+        },
+        {
+          id: "jumps12",
+          type: "jumpsRun",
+          target: 12,
+          reward: 110,
+          label: "Сделай 12 прыжков за забег",
+        },
+        {
+          id: "slides10",
+          type: "slidesRun",
+          target: 10,
+          reward: 110,
+          label: "Сделай 10 подкатов за забег",
+        },
+        {
+          id: "powerups3",
+          type: "powerupsRun",
+          target: 3,
+          reward: 140,
+          label: "Подбери 3 power-up за забег",
+        },
+        {
+          id: "patterns18",
+          type: "patternsRun",
+          target: 18,
+          reward: 130,
+          label: "Пройди 18 волн препятствий за забег",
+        },
+      ];
+      const ACHIEVEMENT_DEFS = {
+        firstRun: {
+          title: "Первый забег",
+          text: "Завершите первый забег.",
+          reward: 60,
+        },
+        score5000: {
+          title: "Разогнался",
+          text: "Наберите 5000 очков.",
+          reward: 100,
+        },
+        coins80: {
+          title: "Золотая жила",
+          text: "Соберите 80 монет за забег.",
+          reward: 120,
+        },
+        richWallet: {
+          title: "Толстый кошелёк",
+          text: "Накопите 1000 монет в кошельке.",
+          reward: 140,
+        },
+        power25: {
+          title: "Охотник за power-up",
+          text: "Подберите 25 power-up суммарно.",
+          reward: 150,
+        },
+        score10000: {
+          title: "Десятка",
+          text: "Наберите 10000 очков за забег.",
+          reward: 200,
+        },
+        survival60: {
+          title: "Минута славы",
+          text: "Проживите 60 секунд в одном забеге.",
+          reward: 180,
+        },
+        survival180: {
+          title: "Марафонец",
+          text: "Проживите 3 минуты в одном забеге.",
+          reward: 350,
+        },
+        coins200: {
+          title: "Магнат",
+          text: "Соберите 200 монет за забег.",
+          reward: 250,
+        },
+        runs10: {
+          title: "Постоянство",
+          text: "Завершите 10 забегов.",
+          reward: 100,
+        },
+        runs50: {
+          title: "Ветеран",
+          text: "Завершите 50 забегов.",
+          reward: 300,
+        },
+        noDamage: {
+          title: "Неуязвимый",
+          text: "Завершите забег без потери жизней.",
+          reward: 250,
+        },
+      };
+
+      const GAME_MODES = {
+        classic: {
+          id: "classic",
+          label: "Классика",
+          description: "Стандартный бесконечный режим.",
+          timeLimit: 0,
+          speedMul: 1,
+          scoreMul: 1,
+          difficultyBias: 0,
+          allowPowerups: true,
+          allowRevive: true,
+        },
+        timeattack: {
+          id: "timeattack",
+          label: "Тайм-атака",
+          description: "90 секунд на максимум очков и монет.",
+          timeLimit: 90,
+          speedMul: 1.08,
+          scoreMul: 1.15,
+          difficultyBias: 1,
+          allowPowerups: true,
+          allowRevive: true,
+        },
+        hardcore: {
+          id: "hardcore",
+          label: "Хардкор",
+          description: "Больше тяжёлых преград, без права на спасение.",
+          timeLimit: 0,
+          speedMul: 1.1,
+          scoreMul: 1.35,
+          difficultyBias: 2,
+          allowPowerups: true,
+          allowRevive: false,
+        },
+        zen: {
+          id: "zen",
+          label: "Дзен",
+          description: "Медленнее старт, мягче сложность, идеально для тренировки.",
+          timeLimit: 0,
+          speedMul: 0.88,
+          scoreMul: 0.9,
+          difficultyBias: -1,
+          allowPowerups: true,
+          allowRevive: true,
+        },
+        nopower: {
+          id: "nopower",
+          label: "Без power-up",
+          description: "Только мастерство и чистые паттерны.",
+          timeLimit: 0,
+          speedMul: 1.02,
+          scoreMul: 1.2,
+          difficultyBias: 1,
+          allowPowerups: false,
+          allowRevive: false,
+        },
+      };
+
+      // Sky
+      let skyUniforms;
+
+
+      let threeLoadPromise = null,
+        gameBootPromise = null,
+        isGameInitialized = false,
+        warmupTriggered = false,
+        uiActionLocked = false,
+        shopUpgrades = {
+          shieldPlus: 0,
+          magnetPlus: 0,
+          boostPlus: 0,
+          powerChance: 0,
+          coinValue: 0,
+        },
+        consumables = {
+          revive: 0,
+        },
+        stats = {
+          runs: 0,
+          totalCoins: 0,
+          totalScore: 0,
+          totalDistance: 0,
+          powerups: 0,
+          bestDifficulty: 1,
+        },
+        achievements = {},
+        activeMission = null,
+        dailyReward = {
+          lastClaimDate: "",
+          streak: 0,
+        },
+        sessionStats = {
+          jumps: 0,
+          slides: 0,
+          powerups: 0,
+          patterns: 0,
+        },
+        upcomingPatterns = [],
+        lastDifficultyBanner = -1,
+        inputBuffer = null,
+        inputBufferTimer = 0,
+        currentRunUsedRevive = false,
+        selectedMode = "classic",
+        modeRecords = {},
+        timeLeft = 0,
+        scoreFloat = 0,
+        comboCount = 0,
+        comboMultiplier = 1,
+        comboTimer = 0,
+        comboBest = 1,
+        milestoneState = null,
+        nextMilestoneScore = 3000,
+        laneSwitchKick = 0,
+        laneSwitchDir = 0,
+        trailTimer = 0,
+        eventFogStrength = 0,
+        justCollectedCoinAt = 0;
+
+      function setMenuBusy(isBusy, label = "ЗАГРУЗКА...") {
+        const pbtn = document.getElementById("pbtn");
+        const shopBtn = document.getElementById("shopBtn");
+        const subtitle = document.getElementById("subtitle");
+
+        if (pbtn) {
+          pbtn.disabled = isBusy;
+          pbtn.textContent = isBusy ? label : "ИГРАТЬ";
+        }
+
+        if (shopBtn) {
+          shopBtn.disabled = isBusy;
+        }
+
+        if (subtitle && gameState === "menu") {
+          subtitle.textContent = isBusy ? "Подготавливаем сцену..." : "Главное меню";
+        }
+      }
+
+      function showLoadError() {
+        const subtitle = document.getElementById("subtitle");
+        const pbtn = document.getElementById("pbtn");
+        const shopBtn = document.getElementById("shopBtn");
+
+        if (subtitle) subtitle.textContent = "Ошибка загрузки";
+        if (pbtn) {
+          pbtn.disabled = false;
+          pbtn.textContent = "ИГРАТЬ";
+        }
+        if (shopBtn) shopBtn.disabled = false;
+      }
+
+      function loadThreeLib() {
+        if (window.THREE) return Promise.resolve(window.THREE);
+        if (threeLoadPromise) return threeLoadPromise;
+
+        const sources = [
+          "/js/three.min.js",
+          "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js",
+        ];
+
+        threeLoadPromise = new Promise((resolve, reject) => {
+          let idx = 0;
+
+          const tryNext = () => {
+            if (idx >= sources.length) {
+              threeLoadPromise = null;
+              reject(new Error("three-load-failed"));
+              return;
+            }
+
+            const script = document.createElement("script");
+            script.src = sources[idx++];
+            script.async = true;
+            script.onload = () => resolve(window.THREE);
+            script.onerror = () => {
+              script.remove();
+              tryNext();
+            };
+            document.head.appendChild(script);
+          };
+
+          tryNext();
+        });
+
+        return threeLoadPromise;
+      }
+
+      async function ensureGameReady({ silent = false } = {}) {
+        if (isGameInitialized) return;
+        if (!gameBootPromise) {
+          gameBootPromise = (async () => {
+            await loadThreeLib();
+            if (!isGameInitialized) init();
+          })().catch((err) => {
+            gameBootPromise = null;
+            throw err;
+          });
+        }
+
+        if (!silent) setMenuBusy(true);
+
+        try {
+          await gameBootPromise;
+        } finally {
+          if (!silent) setMenuBusy(false);
+        }
+      }
+
+      async function handlePlayRequest() {
+        if ((gameState !== "menu" && gameState !== "gameover") || uiActionLocked) return;
+        uiActionLocked = true;
+        playSound("button");
+
+        try {
+          await ensureGameReady();
+          startGame();
+        } catch (err) {
+          console.error(err);
+          showLoadError();
+        } finally {
+          uiActionLocked = false;
+        }
+      }
+
+      async function handleShopRequest() {
+        if (gameState !== "menu" || uiActionLocked) return;
+        uiActionLocked = true;
+        playSound("button");
+
+        try {
+          await ensureGameReady();
+          openShop();
+        } catch (err) {
+          console.error(err);
+          showLoadError();
+        } finally {
+          uiActionLocked = false;
+        }
+      }
+
+      function scheduleWarmup() {
+        if (warmupTriggered) return;
+        warmupTriggered = true;
+
+        const runWarmup = () => {
+          ensureGameReady({ silent: true }).catch(() => {});
+        };
+
+        if ("requestIdleCallback" in window) {
+          requestIdleCallback(runWarmup, { timeout: 1200 });
+        } else {
+          setTimeout(runWarmup, 250);
+        }
+      }
+
+      // ═══ Init ═══
+      function init() {
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(C.sky1);
+        scene.fog = new THREE.Fog(C.sky1, 30, 90);
+
+        camera = new THREE.PerspectiveCamera(
+          65,
+          innerWidth / innerHeight,
+          0.1,
+          130,
+        );
+        camera.up.set(0, 1, 0);
+        camera.rotation.order = "YXZ";
+        camera.position.set(0, 5.5, -7);
+        camera.lookAt(0, 1, 15);
+
+        renderer = new THREE.WebGLRenderer({
+          antialias: true,
+          powerPreference: "high-performance",
+        });
+
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+        renderer.setSize(innerWidth, innerHeight);
+        renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+        document.body.appendChild(renderer.domElement);
+        renderer.domElement.style.transform = "none";
+        renderer.domElement.style.transformOrigin = "center center";
+        renderer.domElement.style.backfaceVisibility = "hidden";
+
+        // ── WebGL context guard ──
+        renderer.domElement.addEventListener('webglcontextlost', function(e) {
+          e.preventDefault();
+          console.warn('WebGL context lost — waiting for restore');
+        }, false);
+        renderer.domElement.addEventListener('webglcontextrestored', function() {
+          console.log('WebGL context restored');
+          renderer.setSize(innerWidth, innerHeight);
+          renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+        }, false);
+
+
+        scene.add(new THREE.AmbientLight(0x404060, 0.8));
+        const dl = new THREE.DirectionalLight(0xffffff, 1);
+        dl.position.set(5, 15, 10);
+        dl.castShadow = true;
+        dl.shadow.mapSize.set(256, 256);
+        scene.add(dl);
+        const pl = new THREE.PointLight(0x7c4dff, 0.6, 20);
+        pl.position.set(0, 4, 5);
+        scene.add(pl);
+
+        mkPlayer();
+        mkGround();
+        mkWalls();
+        mkBuildings();
+
+        clock = new THREE.Clock();
+        mkStars();
+        loadShopState();
+        applySelectedSkin();
+        addEventListener("resize", onResize);
+        isGameInitialized = true;
+        renderShop();
+        updateWalletLabels();
+        updatePauseButton();
+        updateMissionUI();
+        updateModeUI();
+        updateComboUI();
+        updateMilestoneUI();
+        animate();
+      }
+
+      function ensureAudio() {
+        if (audioCtx) return audioCtx;
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        audioCtx = new AC();
+        return audioCtx;
+      }
+
+      function unlockAudio() {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        if (ctx.state === "suspended") ctx.resume();
+        audioUnlocked = true;
+      }
+
+      function playTone(
+        freq = 440,
+        duration = 0.08,
+        type = "sine",
+        volume = 0.03,
+        slideTo = null,
+      ) {
+        const ctx = ensureAudio();
+        if (!ctx || !audioUnlocked) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo)
+          osc.frequency.exponentialRampToValueAtTime(
+            Math.max(30, slideTo),
+            now + duration,
+          );
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(volume, now + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      }
+
+      function playSound(name) {
+        if (name === "start") {
+          playTone(420, 0.09, "sawtooth", 0.035, 720);
+          setTimeout(() => playTone(620, 0.1, "triangle", 0.03, 980), 60);
+        } else if (name === "jump") {
+          playTone(300, 0.12, "square", 0.028, 620);
+        } else if (name === "slide") {
+          playTone(220, 0.1, "triangle", 0.025, 120);
+        } else if (name === "coin") {
+          playTone(900, 0.05, "triangle", 0.025, 1300);
+        } else if (name === "power") {
+          playTone(520, 0.08, "sawtooth", 0.03, 900);
+          setTimeout(() => playTone(760, 0.08, "triangle", 0.028, 1200), 50);
+        } else if (name === "hit") {
+          playTone(160, 0.22, "sawtooth", 0.05, 55);
+        } else if (name === "button") {
+          playTone(480, 0.05, "triangle", 0.02, 700);
+        } else if (name === "corridor") {
+          playTone(660, 0.1, "triangle", 0.03, 1100);
+          setTimeout(() => playTone(880, 0.1, "triangle", 0.028, 1320), 80);
+          setTimeout(() => playTone(1100, 0.12, "sine", 0.025, 1500), 160);
+        }
+      }
+
+      function flashFX(strength = 0.2, color = "rgba(255,255,255,.18)") {
+        const el = document.getElementById("fxflash");
+        if (!el) return;
+        el.style.background = `radial-gradient(circle at center,${color},rgba(0,0,0,0) 72%)`;
+        el.style.opacity = String(strength);
+        clearTimeout(el._fadeTimer);
+        el._fadeTimer = setTimeout(() => {
+          el.style.opacity = "0";
+        }, 70);
+      }
+
+      function pulseHUD(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.add("hud-pop");
+        clearTimeout(el._pulseTimer);
+        el._pulseTimer = setTimeout(() => el.classList.remove("hud-pop"), 120);
+      }
+
+      function updateDifficulty() {
+        const prevLevel = difficultyLevel;
+        const mode = getCurrentMode();
+        difficultyLevel = Math.min(6, Math.floor(score / 2000));
+        maxRuntimeSpeed = Math.min(mode.id === "zen" ? 0.84 : 1.05, (SM + difficultyLevel * 0.04) * mode.speedMul);
+        spawnGapMin = Math.max(
+          7.2,
+          MG - difficultyLevel * 0.55 + (mode.id === "zen" ? 1.2 : mode.id === "hardcore" ? -0.9 : mode.id === "timeattack" ? -0.3 : 0),
+        );
+        spawnGapVar = Math.max(3.0, 10 - difficultyLevel * 0.95);
+        stats.bestDifficulty = Math.max(stats.bestDifficulty || 1, difficultyLevel + 1);
+
+        if (running && difficultyLevel !== prevLevel) {
+          showBanner(`Уровень сложности ${difficultyLevel + 1}`);
+          lastDifficultyBanner = difficultyLevel;
+        }
+      }
+
+      function chooseObstacleType() {
+        const weightsByLevel = [
+          { low: 38, tall: 34, duck: 16, train: 12, spinning: 0, moving: 0, laser: 0 },
+          { low: 32, tall: 28, duck: 20, train: 12, spinning: 4, moving: 4, laser: 0 },
+          { low: 28, tall: 24, duck: 22, train: 14, spinning: 6, moving: 6, laser: 0 },
+          { low: 24, tall: 22, duck: 24, train: 14, spinning: 8, moving: 8, laser: 8 },
+          { low: 22, tall: 20, duck: 24, train: 16, spinning: 9, moving: 9, laser: 6 },
+          { low: 18, tall: 18, duck: 26, train: 18, spinning: 10, moving: 10, laser: 8 },
+          { low: 16, tall: 16, duck: 26, train: 20, spinning: 11, moving: 11, laser: 10 },
+        ];
+        const weights = { ...weightsByLevel[difficultyLevel] };
+        if (lastObstacleType === "train") weights.train *= 0.45;
+        if (lastObstacleType === "duck") weights.duck *= 0.55;
+        if (lastObstacleType === "low") weights.low *= 0.65;
+        if (lastObstacleType === "spinning") weights.spinning *= 0.4;
+        if (lastObstacleType === "moving") weights.moving *= 0.4;
+        if (lastObstacleType === "laser") weights.laser *= 0.4;
+        const total = Object.values(weights).reduce((a, b) => a + b, 0);
+        let r = Math.random() * total;
+        for (const [k, v] of Object.entries(weights)) {
+          r -= v;
+          if (r <= 0) return k;
+        }
+        return "tall";
+      }
+
+      function chooseSpawnLane(spawnZ = null) {
+        // Определяем текущую полосу игрока
+        const playerLane = LANES.indexOf(LANES.reduce((closest, lane) =>
+          Math.abs(lane - player.position.x) < Math.abs(closest - player.position.x) ? lane : closest
+        ));
+        // Время игрока на смену 1 полосы: ~17 кадров (экспоненциальное сглаживание 0.18)
+        // Добавим запас 25% чтобы игрок успевал с комфортом
+        const FRAMES_PER_LANE = 22;
+        // Проверка достижимости: возвращает true если игрок успеет перестроиться
+        function isReachable(targetLane) {
+          if (spawnZ === null) return true; // без z-параметра не проверяем
+          const distance = player.position.z - spawnZ; // игрок движется к -Z, spawnZ дальше игрока
+          // Скорость — это сколько единиц мир движется за кадр
+          const framesUntilHit = Math.abs(distance) / Math.max(speed, 0.01);
+          const lanesDiff = Math.abs(targetLane - playerLane);
+          return framesUntilHit > lanesDiff * FRAMES_PER_LANE;
+        }
+        // На высокой скорости — проход рядом с игроком (±1 полоса)
+        const nearby = [playerLane];
+        if (playerLane > 0) nearby.push(playerLane - 1);
+        if (playerLane < 2) nearby.push(playerLane + 1);
+        // Фильтруем только достижимые полосы
+        const reachableNearby = nearby.filter(isReachable);
+        const useNearby = reachableNearby.length > 0 ? reachableNearby : nearby;
+        // Чем выше сложность, тем чаще проход рядом
+        const nearbyChance = Math.min(0.85, 0.5 + difficultyLevel * 0.07);
+        if (Math.random() < nearbyChance) {
+          const filtered = useNearby.filter(l => l !== lastSpawnLane);
+          if (filtered.length > 0 && Math.random() < 0.6) {
+            return filtered[Math.floor(Math.random() * filtered.length)];
+          }
+          return useNearby[Math.floor(Math.random() * useNearby.length)];
+        }
+        // Иногда — любая достижимая полоса
+        const allLanes = [0, 1, 2].filter(l => l !== lastSpawnLane);
+        const reachableAll = allLanes.filter(isReachable);
+        const useAll = reachableAll.length > 0 ? reachableAll : allLanes;
+        return useAll[Math.floor(Math.random() * useAll.length)];
+      }
+
+      function loadShopState() {
+        best = parseInt(localStorage.getItem(STORAGE.best) || "0", 10);
+        walletCoins = parseInt(localStorage.getItem(STORAGE.wallet) || "0", 10);
+
+        try {
+          ownedShopItems = JSON.parse(
+            localStorage.getItem(STORAGE.shopOwned) || '{"default":true}',
+          ) || { default: true };
+        } catch (e) {
+          ownedShopItems = { default: true };
+        }
+
+        try {
+          shopUpgrades = {
+            ...shopUpgrades,
+            ...(JSON.parse(localStorage.getItem(STORAGE.upgrades) || "{}") || {}),
+          };
+        } catch (e) {}
+
+        try {
+          consumables = {
+            ...consumables,
+            ...(JSON.parse(localStorage.getItem(STORAGE.consumables) || "{}") || {}),
+          };
+        } catch (e) {}
+
+        try {
+          stats = {
+            ...stats,
+            ...(JSON.parse(localStorage.getItem(STORAGE.stats) || "{}") || {}),
+          };
+        } catch (e) {}
+
+        try {
+          achievements = JSON.parse(localStorage.getItem(STORAGE.achievements) || "{}") || {};
+        } catch (e) {
+          achievements = {};
+        }
+
+        try {
+          activeMission = JSON.parse(localStorage.getItem(STORAGE.mission) || "null");
+        } catch (e) {
+          activeMission = null;
+        }
+
+        try {
+          dailyReward = {
+            ...dailyReward,
+            ...(JSON.parse(localStorage.getItem(STORAGE.daily) || "{}") || {}),
+          };
+        } catch (e) {}
+
+        try {
+          modeRecords = JSON.parse(localStorage.getItem(STORAGE.modeRecords) || "{}") || {};
+        } catch (e) {
+          modeRecords = {};
+        }
+
+        selectedMode = localStorage.getItem(STORAGE.selectedMode) || "classic";
+        if (!GAME_MODES[selectedMode]) selectedMode = "classic";
+
+        ownedShopItems.default = true;
+        selectedSkin = localStorage.getItem(STORAGE.shopSelected) || "default";
+        if (!ownedShopItems[selectedSkin]) selectedSkin = "default";
+
+        ensureMission();
+      }
+
+      function saveShopState() {
+        localStorage.setItem(STORAGE.best, String(best));
+        localStorage.setItem(STORAGE.wallet, String(walletCoins));
+        localStorage.setItem(STORAGE.shopOwned, JSON.stringify(ownedShopItems));
+        localStorage.setItem(STORAGE.shopSelected, selectedSkin);
+        localStorage.setItem(STORAGE.upgrades, JSON.stringify(shopUpgrades));
+        localStorage.setItem(STORAGE.consumables, JSON.stringify(consumables));
+        localStorage.setItem(STORAGE.stats, JSON.stringify(stats));
+        localStorage.setItem(STORAGE.achievements, JSON.stringify(achievements));
+        localStorage.setItem(STORAGE.mission, JSON.stringify(activeMission));
+        localStorage.setItem(STORAGE.daily, JSON.stringify(dailyReward));
+        localStorage.setItem(STORAGE.modeRecords, JSON.stringify(modeRecords));
+        localStorage.setItem(STORAGE.selectedMode, selectedMode);
+      }
+
+      function updateWalletLabels() {
+        const walletEl = document.getElementById("walletCoins");
+        const shopEl = document.getElementById("shopCoins");
+        if (walletEl) walletEl.textContent = walletCoins;
+        if (shopEl) shopEl.textContent = walletCoins;
+        updateMenuMeta();
+        updateDailyUI();
+      }
+
+
+      function getUpgradeDef(id) {
+        return UPGRADE_DEFS.find((x) => x.id === id);
+      }
+
+      function getConsumableDef(id) {
+        return CONSUMABLE_DEFS.find((x) => x.id === id);
+      }
+
+      function getTodayKey() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, "0");
+        const d = String(now.getDate()).padStart(2, "0");
+        return `${y}-${m}-${d}`;
+      }
+
+      function getYesterdayKey() {
+        const now = new Date();
+        now.setDate(now.getDate() - 1);
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, "0");
+        const d = String(now.getDate()).padStart(2, "0");
+        return `${y}-${m}-${d}`;
+      }
+
+      function canClaimDailyReward() {
+        return dailyReward.lastClaimDate !== getTodayKey();
+      }
+
+      function updateDailyUI() {
+        const dailyBtn = document.getElementById("dailyBtn");
+        const dailyInfo = document.getElementById("daily-info");
+        if (dailyBtn) {
+          if (canClaimDailyReward()) {
+            const previewReward = 60 + Math.min(dailyReward.streak + 1, 7) * 20;
+            dailyBtn.disabled = false;
+            dailyBtn.textContent = `ЕЖЕДНЕВНАЯ НАГРАДА (+${previewReward})`;
+          } else {
+            dailyBtn.disabled = true;
+            dailyBtn.textContent = "НАГРАДА ПОЛУЧЕНА";
+          }
+        }
+        if (dailyInfo) {
+          const streak = dailyReward.streak || 0;
+          dailyInfo.innerHTML = canClaimDailyReward()
+            ? `Доступна ежедневная награда. Текущая серия: <strong>${streak}</strong>.`
+            : `Сегодняшняя награда уже получена. Серия дней: <strong>${streak}</strong>.`;
+        }
+      }
+
+      function claimDailyReward() {
+        if (!canClaimDailyReward()) {
+          showBanner("Сегодня награда уже получена");
+          return;
+        }
+
+        const today = getTodayKey();
+        const yesterday = getYesterdayKey();
+        dailyReward.streak =
+          dailyReward.lastClaimDate === yesterday ? (dailyReward.streak || 0) + 1 : 1;
+        dailyReward.lastClaimDate = today;
+
+        const reward = 60 + Math.min(dailyReward.streak, 7) * 20;
+        walletCoins += reward;
+        saveShopState();
+        updateWalletLabels();
+        if (isGameInitialized) renderShop();
+        showBanner(`Ежедневная награда: +${reward} монет`);
+      }
+
+
+      function getCurrentMode() {
+        return GAME_MODES[selectedMode] || GAME_MODES.classic;
+      }
+
+      function getModeRecord(modeId = selectedMode) {
+        return modeRecords[modeId] || 0;
+      }
+
+      function cycleGameMode() {
+        const ids = Object.keys(GAME_MODES);
+        const idx = ids.indexOf(selectedMode);
+        selectedMode = ids[(idx + 1) % ids.length];
+        saveShopState();
+        updateModeUI();
+        updateMenuMeta();
+        showBanner(`Режим: ${getCurrentMode().label}`);
+      }
+
+      function formatSeconds(total) {
+        const t = Math.max(0, Math.ceil(total));
+        const mm = String(Math.floor(t / 60)).padStart(2, "0");
+        const ss = String(t % 60).padStart(2, "0");
+        return `${mm}:${ss}`;
+      }
+
+      function updateModeUI() {
+        const mode = getCurrentMode();
+        const modeLabel = document.getElementById("modeLabel");
+        const modeBtn = document.getElementById("modeBtn");
+        const timeHud = document.getElementById("timerHud");
+        const timeValue = document.getElementById("timeValue");
+        const modeInfo = document.getElementById("mode-info");
+
+        if (modeLabel) modeLabel.textContent = mode.label;
+        if (modeBtn) modeBtn.textContent = `РЕЖИМ: ${mode.label.toUpperCase()}`;
+        if (timeHud) timeHud.style.display = mode.timeLimit > 0 && (gameState === "playing" || gameState === "paused") ? "block" : "none";
+        if (timeValue && mode.timeLimit > 0) timeValue.textContent = formatSeconds(timeLeft || mode.timeLimit);
+
+        if (modeInfo) {
+          modeInfo.innerHTML = `Режим: <strong>${mode.label}</strong> · лучший результат: <strong>${getModeRecord()}</strong><br>${mode.description}`;
+        }
+      }
+
+      function updateComboUI() {
+        const el = document.getElementById("comboValue");
+        if (!el) return;
+        el.textContent = `x${comboMultiplier.toFixed(1)}`;
+        el.parentElement.style.display = gameState === "playing" || gameState === "paused" ? "block" : "none";
+      }
+
+      function resetCombo(reason = "") {
+        const previous = comboMultiplier;
+        comboCount = 0;
+        comboMultiplier = 1;
+        comboTimer = 0;
+        updateComboUI();
+        if (reason && previous > 1.4) {
+          showBanner(`Комбо сброшено: ${reason}`, 1.2);
+        }
+      }
+
+      function incrementCombo(source = "pattern") {
+        comboCount += source === "milestone" ? 2 : 1;
+        comboTimer = 4.2;
+        comboMultiplier = Math.min(4.0, 1 + Math.floor(comboCount / 3) * 0.5);
+        comboBest = Math.max(comboBest, comboMultiplier);
+        updateComboUI();
+        if (comboCount > 0 && comboCount % 6 === 0) {
+          showBanner(`Комбо x${comboMultiplier.toFixed(1)}`, 1.1);
+        }
+      }
+
+      function updateCombo(dt) {
+        if (!running || comboMultiplier <= 1) return;
+        comboTimer -= dt;
+        if (comboTimer <= 0) {
+          resetCombo("таймер");
+        }
+      }
+
+      function getModeDifficultyBonus() {
+        return getCurrentMode().difficultyBias || 0;
+      }
+
+      function shouldSpawnPowerups() {
+        return !!getCurrentMode().allowPowerups;
+      }
+
+      function canUseRevive() {
+        return !!getCurrentMode().allowRevive;
+      }
+
+      function getEffectiveDifficulty() {
+        return Math.max(0, difficultyLevel + getModeDifficultyBonus() + (milestoneState ? milestoneState.difficultyBoost || 0 : 0));
+      }
+
+      function getMilestoneLabel(type) {
+        return {
+          trainRush: "Шквал преград",
+          agility: "Секция реакции",
+          coinRain: "Дождь монет",
+          fog: "Туманная зона",
+          coinCorridor: "Золотой коридор",
+          night: "Ночная зона",
+        }[type] || "Особый участок";
+      }
+
+      function updateMilestoneUI() {
+        const bar = document.getElementById("milestone-bar");
+        if (!bar) return;
+        if (!milestoneState) {
+          bar.style.display = "none";
+          document.body.classList.remove("event-fog");
+        document.body.classList.remove("event-night");
+          document.body.classList.remove("event-corridor");
+          return;
+        }
+        bar.style.display = "block";
+        if (milestoneState.type === "coinCorridor") {
+          bar.innerHTML = `Секция: <strong>${getMilestoneLabel(milestoneState.type)}</strong> · волн: ${Math.max(0, milestoneState.remainingPatterns)} · собирай монеты!`;
+          bar.style.borderColor = "rgba(255, 215, 0, 0.5)";
+          bar.style.background = "rgba(100, 80, 0, 0.35)";
+          document.body.classList.add("event-corridor");
+        } else {
+          bar.innerHTML = `Секция: <strong>${getMilestoneLabel(milestoneState.type)}</strong> · осталось волн: ${Math.max(0, milestoneState.remainingPatterns)}`;
+          bar.style.borderColor = "";
+          bar.style.background = "";
+          document.body.classList.remove("event-corridor");
+        }
+        if (milestoneState.type === "fog") document.body.classList.add("event-fog");
+        if (milestoneState.type === "night") document.body.classList.add("event-night");
+        else document.body.classList.remove("event-fog");
+      }
+
+      function startMilestoneSection(type = null) {
+        const kinds = ["trainRush", "agility", "night", "coinRain", "fog", "coinCorridor"];
+        const chosen = type || kinds[Math.floor(Math.random() * kinds.length)];
+        const extraPatterns = selectedMode === "hardcore" ? 1 : 0;
+        milestoneState = {
+          type: chosen,
+          remainingPatterns: chosen === "coinCorridor" ? 8 : 5 + extraPatterns,
+          difficultyBoost: chosen === "trainRush" ? 2 : chosen === "agility" ? 1 : 0,
+        };
+        if (chosen === "coinCorridor") {
+          inCoinCorridor = true;
+          corridorTimer = 0;
+          corridorSpeedBonus = 0.08;
+          playSound("corridor");
+          flashFX(0.25, "rgba(255,215,0,.25)");
+        }
+        showBanner(`Секция: ${getMilestoneLabel(chosen)}`, 2.0);
+        updateMilestoneUI();
+      }
+
+      function finishMilestoneSection() {
+        if (!milestoneState) return;
+        const wasCorridor = milestoneState.type === "coinCorridor";
+        showBanner(`Секция завершена: ${getMilestoneLabel(milestoneState.type)}`, 1.2);
+        milestoneState = null;
+        if (wasCorridor) {
+          inCoinCorridor = false;
+          corridorSpeedBonus = 0;
+        }
+        updateMilestoneUI();
+      }
+
+      function onPatternCleared() {
+        sessionStats.patterns = (sessionStats.patterns || 0) + 1;
+        incrementCombo(milestoneState ? "milestone" : "pattern");
+        maybeCompleteMission();
+        if (milestoneState) {
+          milestoneState.remainingPatterns -= 1;
+          if (milestoneState.remainingPatterns <= 0) finishMilestoneSection();
+          else updateMilestoneUI();
+        }
+      }
+
+      function updateSpeedVignette(effSpeed) {
+        const el = document.getElementById("speed-vignette");
+        if (!el) return;
+        const speedFactor = Math.max(0, Math.min(1, (effSpeed - SI) / 0.5));
+        const comboFactor = Math.max(0, (comboMultiplier - 1) / 3);
+        const boostFactor = hasBoost ? 0.22 : 0;
+        el.style.opacity = String(Math.min(0.42, speedFactor * 0.14 + comboFactor * 0.12 + boostFactor));
+      }
+
+      function maybeTriggerTrail(dt) {
+        trailTimer -= dt;
+        if (trailTimer > 0 || !player) return;
+        const eff = speed * boostSpeedMul;
+        if (hasBoost || comboMultiplier >= 2 || eff > 0.7) {
+          trailTimer = hasBoost ? 0.04 : 0.08;
+          const pos = player.position.clone();
+          pos.y += 0.9;
+          pos.z -= 0.4;
+          spawnParticles(pos, hasBoost ? C.boost : getSkinById(selectedSkin).glow, hasBoost ? 2 : 1);
+        } else {
+          trailTimer = 0.06;
+        }
+      }
+      function generateMission(excludeId = null) {
+        const pool = MISSION_POOL.filter((m) => m.id !== excludeId);
+        const base = pool[Math.floor(Math.random() * pool.length)];
+        return { ...base, completed: false };
+      }
+
+      function ensureMission() {
+        if (!activeMission || !activeMission.id) {
+          activeMission = generateMission();
+        }
+      }
+
+      function getMissionProgress() {
+        ensureMission();
+        switch (activeMission.type) {
+          case "coinsRun":
+            return coins;
+          case "scoreRun":
+            return score;
+          case "jumpsRun":
+            return sessionStats.jumps || 0;
+          case "slidesRun":
+            return sessionStats.slides || 0;
+          case "powerupsRun":
+            return sessionStats.powerups || 0;
+          case "patternsRun":
+            return sessionStats.patterns || 0;
+          default:
+            return 0;
+        }
+      }
+
+      function updateMissionUI() {
+        ensureMission();
+        const menuMission = document.getElementById("menu-mission");
+        const missionBar = document.getElementById("mission-bar");
+        const progress = Math.min(getMissionProgress(), activeMission.target);
+        if (menuMission) {
+          menuMission.innerHTML = `Миссия: <strong>${activeMission.label}</strong> · ${progress}/${activeMission.target} · награда ${activeMission.reward}`;
+        }
+        if (missionBar) {
+          if (running) {
+            missionBar.style.display = "block";
+            missionBar.innerHTML = `Миссия: <strong>${activeMission.label}</strong> — ${progress}/${activeMission.target}`;
+          } else {
+            missionBar.style.display = "none";
+          }
+        }
+      }
+
+      function completeMission() {
+        ensureMission();
+        walletCoins += activeMission.reward;
+        saveShopState();
+        updateWalletLabels();
+        showBanner(`Миссия выполнена: +${activeMission.reward} монет`);
+        const prevId = activeMission.id;
+        activeMission = generateMission(prevId);
+        updateMissionUI();
+        if (isGameInitialized) renderShop();
+      }
+
+      function maybeCompleteMission() {
+        ensureMission();
+        if (!activeMission.completed && getMissionProgress() >= activeMission.target) {
+          activeMission.completed = true;
+          completeMission();
+        } else {
+          updateMissionUI();
+        }
+      }
+
+      // ═══ Daily Challenge ═══
+      const DAILY_CHALLENGES = [
+        { id: "coins50",    title: "Собери 50 монет за забег",   target: 50,   metric: "coins",        reward: 500 },
+        { id: "survive90",  title: "Проживи 90 секунд",          target: 90,   metric: "survival",     reward: 500 },
+        { id: "score8000",  title: "Набери 8000 очков",          target: 8000, metric: "score",        reward: 500 },
+        { id: "power5",     title: "Подбери 5 power-up за забег",target: 5,    metric: "powerupsRun",  reward: 500 },
+        { id: "runs3",      title: "Заверши 3 забега",           target: 3,    metric: "runsToday",    reward: 500 },
+      ];
+      function getTodayKey() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+      }
+      function getDailyChallenge() {
+        const today = getTodayKey();
+        let saved;
+        try { saved = JSON.parse(localStorage.getItem("npr2_daily") || "null"); } catch(e) {}
+        if (saved && saved.date === today) return saved;
+        // Выбираем по дню, чтобы у всех в один день одинаковый
+        const dayNum = Math.floor(Date.parse(today) / 86400000);
+        const challenge = DAILY_CHALLENGES[dayNum % DAILY_CHALLENGES.length];
+        const fresh = { date: today, id: challenge.id, completed: false, runsToday: 0, powerupsRun: 0 };
+        localStorage.setItem("npr2_daily", JSON.stringify(fresh));
+        return fresh;
+      }
+      function saveDailyState(state) {
+        localStorage.setItem("npr2_daily", JSON.stringify(state));
+      }
+      function checkDailyChallenge() {
+        const state = getDailyChallenge();
+        if (state.completed) return;
+        const def = DAILY_CHALLENGES.find(c => c.id === state.id);
+        if (!def) return;
+        let value = 0;
+        if (def.metric === "coins") value = coins;
+        else if (def.metric === "survival") value = (runStartTime > 0) ? (Date.now() - runStartTime) / 1000 : 0;
+        else if (def.metric === "score") value = score;
+        else if (def.metric === "powerupsRun") value = state.powerupsRun || 0;
+        else if (def.metric === "runsToday") value = state.runsToday || 0;
+        if (value >= def.target) {
+          state.completed = true;
+          saveDailyState(state);
+          walletCoins += def.reward;
+          saveShopState();
+          updateWalletLabels();
+          showBanner(`🎯 Daily Challenge выполнен! +${def.reward}`);
+        }
+      }
+      function showDailyBanner() {
+        const state = getDailyChallenge();
+        const def = DAILY_CHALLENGES.find(c => c.id === state.id);
+        if (!def) return;
+        if (state.completed) {
+          showBanner(`✅ Daily выполнен: ${def.title}`);
+        } else {
+          showBanner(`🎯 Daily: ${def.title} (+${def.reward})`);
+        }
+      }
+      function unlockAchievement(id) {
+        if (achievements[id]) return;
+        const def = ACHIEVEMENT_DEFS[id];
+        if (!def) return;
+        achievements[id] = true;
+        walletCoins += def.reward || 0;
+        saveShopState();
+        updateWalletLabels();
+        showBanner(`Достижение: ${def.title}${def.reward ? ` (+${def.reward})` : ""}`);
+        if (isGameInitialized) renderShop();
+      }
+
+      function checkAchievements() {
+        if ((stats.runs || 0) >= 1) unlockAchievement("firstRun");
+        if ((stats.runs || 0) >= 10) unlockAchievement("runs10");
+        if ((stats.runs || 0) >= 50) unlockAchievement("runs50");
+        if (score >= 5000 || best >= 5000) unlockAchievement("score5000");
+        if (score >= 10000 || best >= 10000) unlockAchievement("score10000");
+        if (coins >= 80) unlockAchievement("coins80");
+        if (coins >= 200) unlockAchievement("coins200");
+        if (walletCoins >= 1000) unlockAchievement("richWallet");
+        if ((stats.powerups || 0) >= 25) unlockAchievement("power25");
+        // Время забега в секундах
+        const runTime = (typeof runStartTime === "number" && runStartTime > 0)
+          ? (Date.now() - runStartTime) / 1000 : 0;
+        if (runTime >= 60) unlockAchievement("survival60");
+        if (runTime >= 180) unlockAchievement("survival180");
+        // Без потери жизней — если забег закончился с полным здоровьем
+        if (typeof lives === "number" && typeof maxLives === "number" && lives >= maxLives && score > 0) {
+          unlockAchievement("noDamage");
+        }
+      }
+
+      function updateMenuMeta() {
+        const set = (id, value) => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = value;
+        };
+        set("statVersion", GAME_VERSION);
+        set("statBest", best || 0);
+        set("statRuns", stats.runs || 0);
+        set("statCoins", stats.totalCoins || 0);
+        set("statAchievements", Object.keys(achievements || {}).filter((k) => achievements[k]).length);
+        set("statDifficulty", stats.bestDifficulty || 1);
+        updateMissionUI();
+        updateModeUI();
+      }
+
+      function showBanner(text, duration = 1.8) {
+        const banner = document.getElementById("top-banner");
+        if (!banner) return;
+        banner.textContent = text;
+        banner.classList.add("show");
+        clearTimeout(banner._timer);
+        banner._timer = setTimeout(() => banner.classList.remove("show"), duration * 1000);
+      }
+
+      function updateLaneGuide(pattern = null) {
+        return;
+      }
+
+      function getShieldDuration() {
+
+        return 15 + (shopUpgrades.shieldPlus || 0) * 2;
+      }
+
+      function getMagnetDuration() {
+        return 10 + (shopUpgrades.magnetPlus || 0) * 1.5;
+      }
+
+      function getMagnetRange() {
+        return 4 + (shopUpgrades.magnetPlus || 0) * 0.6;
+      }
+
+      function getBoostDuration() {
+        return 8 + (shopUpgrades.boostPlus || 0) * 1;
+      }
+
+      function getPowerupChance() {
+        if (!shouldSpawnPowerups()) return 0;
+        const mode = getCurrentMode();
+        return Math.max(0, 0.14 + difficultyLevel * 0.012 + (shopUpgrades.powerChance || 0) * 0.04 + (mode.id === "timeattack" ? 0.03 : 0));
+      }
+
+      function getCoinValue() {
+        return 1 + (shopUpgrades.coinValue || 0);
+      }
+
+      function getUpgradeEffectText(id, level) {
+        switch (id) {
+          case "shieldPlus":
+            return `Щит: ${15 + level * 2} сек.`;
+          case "magnetPlus":
+            return `Магнит: ${(10 + level * 1.5).toFixed(1)} сек. · радиус ${(4 + level * 0.6).toFixed(1)}`;
+          case "boostPlus":
+            return `Буст: ${8 + level} сек.`;
+          case "powerChance":
+            return `Шанс: +${level * 4}%`;
+          case "coinValue":
+            return `Монета: x${1 + level}`;
+          default:
+            return "";
+        }
+      }
+
+      function performUpgradePurchase(id) {
+        const def = getUpgradeDef(id);
+        const level = shopUpgrades[id] || 0;
+        if (!def || level >= def.prices.length) return;
+        const price = def.prices[level];
+        if (walletCoins < price) {
+          flashFX(0.14, "rgba(255,80,80,.16)");
+          return;
+        }
+        walletCoins -= price;
+        shopUpgrades[id] = level + 1;
+        saveShopState();
+        updateWalletLabels();
+        renderShop();
+        showBanner(`${def.name}: уровень ${level + 1}`);
+      }
+
+      function performConsumablePurchase(id) {
+        const def = getConsumableDef(id);
+        if (!def) return;
+        const count = consumables[id] || 0;
+        if (count >= def.max) {
+          showBanner("Лимит расходников достигнут");
+          return;
+        }
+        if (walletCoins < def.price) {
+          flashFX(0.14, "rgba(255,80,80,.16)");
+          return;
+        }
+        walletCoins -= def.price;
+        consumables[id] = count + 1;
+        saveShopState();
+        updateWalletLabels();
+        renderShop();
+        showBanner(`${def.name} куплено`);
+      }
+
+      function tryUseRevive(obstacle) {
+        if (!canUseRevive() || (consumables.revive || 0) <= 0 || currentRunUsedRevive) return false;
+        currentRunUsedRevive = true;
+        consumables.revive -= 1;
+        hasShield = true;
+        shieldTimer = 3;
+        const sb = player.getObjectByName("shield");
+        if (sb) sb.material.opacity = 0.3;
+        if (obstacle) {
+          scene.remove(obstacle);
+          obs = obs.filter((x) => x !== obstacle);
+          spawnParticles(obstacle.position.clone(), C.shield, 16);
+        }
+        updatePowerupHUD();
+        saveShopState();
+        updateWalletLabels();
+        showBanner("Воскрешение спасло забег");
+        return true;
+      }
+
+      function queueAction(action) {
+        inputBuffer = action;
+        inputBufferTimer = 0.18;
+      }
+
+      function clearBufferedAction() {
+        inputBuffer = null;
+        inputBufferTimer = 0;
+      }
+
+      function doJump() {
+        playSound("jump");
+        sessionStats.jumps = (sessionStats.jumps || 0) + 1;
+        jumping = true;
+        jV = 0.28;
+        sliding = false;
+        flashFX(0.08, "rgba(255,255,255,.1)");
+        maybeCompleteMission();
+      }
+
+      function doSlide() {
+        playSound("slide");
+        sessionStats.slides = (sessionStats.slides || 0) + 1;
+        sliding = true;
+        sT = 0.6;
+        flashFX(0.06, "rgba(0,229,255,.12)");
+        maybeCompleteMission();
+      }
+
+      function processBufferedAction(dt) {
+        if (!inputBuffer) return;
+        inputBufferTimer -= dt;
+        if (inputBuffer === "jump" && !jumping) {
+          clearBufferedAction();
+          doJump();
+          return;
+        }
+        if (inputBuffer === "slide" && !jumping && !sliding) {
+          clearBufferedAction();
+          doSlide();
+          return;
+        }
+        if (inputBufferTimer <= 0) clearBufferedAction();
+      }
+
+      function pauseGame() {
+        if (gameState !== "playing") return;
+        running = false;
+        gameState = "paused";
+
+        document.getElementById("title").textContent = "ПАУЗА";
+        document.getElementById("subtitle").textContent = "Нажмите продолжить или P";
+        document.getElementById("fs").style.display = "block";
+        document.getElementById("fsv").textContent = score;
+        document.getElementById("fc").style.display = "block";
+        document.getElementById("fcv").textContent = coins;
+        document.getElementById("bs").style.display = "none";
+        document.getElementById("menu-wallet").style.display = "none";
+        document.getElementById("menu-stats").style.display = "none";
+        document.getElementById("menu-buttons").style.display = "flex";
+        document.getElementById("shop-panel").style.display = "none";
+        document.getElementById("pbtn").style.display = "";
+        document.getElementById("pbtn").textContent = "ПРОДОЛЖИТЬ";
+        document.getElementById("modeBtn").style.display = "none";
+        document.getElementById("shopBtn").style.display = "none";
+        document.getElementById("dailyBtn").style.display = "none";
+        document.getElementById("exitBtn").style.display = "none";
+        document.getElementById("menuBtn").style.display = "";
+        document.getElementById("ov").style.display = "";
+        document.getElementById("ov").classList.remove("h");
+        document.getElementById("hint").style.display = "none";
+        updateModeUI();
+      }
+
+      function resumeGame() {
+        if (gameState !== "paused") return;
+        gameState = "playing";
+        running = true;
+        clock.getDelta();
+        document.getElementById("ov").classList.add("h");
+        document.getElementById("hint").style.display = "block";
+        updateModeUI();
+      }
+
+      function togglePause() {
+        if (gameState === "playing") pauseGame();
+        else if (gameState === "paused") resumeGame();
+      }
+
+      function updatePauseButton() {
+        const btn = document.getElementById("pauseBtn");
+        if (!btn) return;
+        btn.style.display = gameState === "playing" || gameState === "paused" ? "block" : "none";
+        updateModeUI();
+        updateComboUI();
+      }
+
+      function updateIncomingPatterns(mz) {
+        if (!upcomingPatterns.length) {
+          updateLaneGuide(null);
+          return;
+        }
+        upcomingPatterns.forEach((p) => {
+          p.z -= mz;
+          if (!p.counted && p.z < -0.2) {
+            p.counted = true;
+            onPatternCleared();
+          }
+        });
+        upcomingPatterns = upcomingPatterns.filter((p) => p.z > DD - 8);
+        const nearest = upcomingPatterns
+          .filter((p) => p.z > 0)
+          .sort((a, b) => a.z - b.z)[0];
+        updateLaneGuide(nearest || null);
+      }
+
+
+      function createPattern(z, forcedSafeLane = null) {
+        const mode = getCurrentMode();
+        const effDifficulty = getEffectiveDifficulty();
+        const safeLane = forcedSafeLane == null ? chooseSpawnLane(z) : forcedSafeLane;
+        const blockedLanes = [0, 1, 2].filter((lane) => lane !== safeLane);
+
+        let hardWallChance = 0.12 + effDifficulty * 0.05;
+        let coinRainChance = 0.88;
+        let jumpChance = effDifficulty >= 1 ? 0.22 : 0.1;
+        let slideChance = effDifficulty >= 2 ? 0.16 : 0.04;
+        let secondWaveChance = effDifficulty >= 3 ? 0.16 : 0.0;
+
+        if (mode.id === "hardcore") {
+          hardWallChance += 0.12;
+          jumpChance += 0.05;
+          slideChance += 0.04;
+        }
+        if (mode.id === "zen") {
+          hardWallChance -= 0.08;
+          jumpChance -= 0.06;
+          slideChance -= 0.04;
+        }
+
+        if (milestoneState) {
+          if (milestoneState.type === "trainRush") {
+            hardWallChance += 0.3;
+            secondWaveChance += 0.2;
+          } else if (milestoneState.type === "agility") {
+            jumpChance += 0.18;
+            slideChance += 0.18;
+          } else if (milestoneState.type === "coinRain") {
+            coinRainChance = 1;
+          } else if (milestoneState.type === "fog") {
+            hardWallChance += 0.08;
+          }
+        }
+
+        const blockTypes = ["tall", "train", "spinning", "moving", "laser"];
+        const bWeights = [30, 20, 10, 10, difficultyLevel >= 2 ? 8 : 0];
+        let bTotal = bWeights.reduce((a,b) => a+b, 0);
+        let bR = Math.random() * bTotal;
+        let wallType = "tall";
+        for (let bi = 0; bi < blockTypes.length; bi++) {
+          bR -= bWeights[bi];
+          if (bR <= 0) { wallType = blockTypes[bi]; break; }
+        }
+        blockedLanes.forEach((lane) => createObstacleForLane(lane, z, wallType));
+
+        let safeAction = "open";
+        const actionRoll = Math.random();
+        if (actionRoll < Math.max(0, jumpChance)) {
+          createObstacleForLane(safeLane, z, "low");
+          safeAction = "jump";
+        } else if (actionRoll < Math.max(0, jumpChance + slideChance)) {
+          createObstacleForLane(safeLane, z, "duck");
+          safeAction = "slide";
+        }
+
+        const coinStartZ = safeAction === "open" ? z - 2 : z + 2;
+        if (Math.random() < coinRainChance) {
+          const coinCount = milestoneState && milestoneState.type === "coinRain" ? 6 : effDifficulty >= 3 ? 4 : 3;
+          for (let i = 0; i < coinCount; i++) {
+            spawnCoin(LANES[safeLane], coinStartZ + i * 2);
+          }
+          if (milestoneState && milestoneState.type === "coinRain" && Math.random() < 0.5) {
+            const altLane = [0,1,2].filter((x) => x !== safeLane)[Math.floor(Math.random()*2)];
+            for (let i = 0; i < 4; i++) spawnCoin(LANES[altLane], z - 3 + i * 2);
+          }
+        }
+
+        if (Math.random() < getPowerupChance()) {
+          spawnPowerup(LANES[safeLane], z + 3 + Math.random() * 3);
+        }
+
+        const pattern = {
+          z,
+          safeLane,
+          safeAction,
+          counted: false,
+          secondWaveChance,
+        };
+        upcomingPatterns.push(pattern);
+
+        return pattern;
+      }
+
+      // ═══ Gate Pattern — walls across all lanes, one passable ═══
+      function createGatePattern(z) {
+        const safeLane = chooseSpawnLane(z);
+        const gateMat = new THREE.MeshPhongMaterial({
+          color: C.gateBlocked,
+          emissive: 0x3a0000,
+          shininess: 40,
+        });
+        const safeMat = new THREE.MeshPhongMaterial({
+          color: C.gate,
+          emissive: 0x1a4a00,
+          shininess: 80,
+        });
+
+        for (let lane = 0; lane < 3; lane++) {
+          if (lane === safeLane) {
+            // Safe lane: open archway with green posts
+            const g = new THREE.Group();
+            const postL = new THREE.Mesh(
+              new THREE.BoxGeometry(0.2, 3.2, 0.4),
+              safeMat,
+            );
+            postL.position.set(-0.85, 1.6, 0);
+            postL.castShadow = true;
+            g.add(postL);
+            const postR = new THREE.Mesh(
+              new THREE.BoxGeometry(0.2, 3.2, 0.4),
+              safeMat,
+            );
+            postR.position.set(0.85, 1.6, 0);
+            postR.castShadow = true;
+            g.add(postR);
+            const arch = new THREE.Mesh(
+              new THREE.BoxGeometry(1.9, 0.25, 0.4),
+              safeMat,
+            );
+            arch.position.set(0, 3.25, 0);
+            arch.castShadow = true;
+            g.add(arch);
+            // Green glow indicator
+            const indicator = new THREE.Mesh(
+              new THREE.BoxGeometry(1.5, 0.12, 0.12),
+              new THREE.MeshBasicMaterial({
+                color: C.gate,
+                transparent: true,
+                opacity: 0.7,
+              }),
+            );
+            indicator.position.set(0, 0.08, 0);
+            g.add(indicator);
+            g.position.set(LANES[lane], 0, z);
+            g.userData = { t: "gateOpen", lane: lane };
+            g.castShadow = true;
+            scene.add(g);
+            obs.push(g);
+          } else {
+            // Blocked lane: solid red wall
+            const wall = new THREE.Mesh(
+              new THREE.BoxGeometry(1.9, 3.2, 0.6),
+              gateMat,
+            );
+            wall.position.set(LANES[lane], 1.6, z);
+            wall.castShadow = true;
+            wall.userData = { t: "gateBlocked", lane: lane };
+            scene.add(wall);
+            obs.push(wall);
+            // Danger stripe — child of wall, not a separate obstacle
+            const stripe = new THREE.Mesh(
+              new THREE.BoxGeometry(1.9, 0.15, 0.62),
+              new THREE.MeshBasicMaterial({
+                color: 0xff1744,
+                transparent: true,
+                opacity: 0.5,
+              }),
+            );
+            stripe.position.set(0, 1.0, 0);
+            wall.add(stripe);
+          }
+        }
+
+        // Coins through safe gate
+        for (let i = 0; i < 4; i++) {
+          spawnCoin(LANES[safeLane], z + 1.5 + i * 2);
+        }
+
+        const pattern = {
+          z,
+          safeLane,
+          safeAction: "open",
+          counted: false,
+        };
+        upcomingPatterns.push(pattern);
+        return pattern;
+      }
+
+      // ═══ Coin Corridor — bonus milestone section ═══
+      let inCoinCorridor = false;
+      let corridorTimer = 0;
+      let corridorSpeedBonus = 0;
+
+      function spawnCorridorWave(z) {
+        // Dense coins on all 3 lanes, no obstacles
+        for (let lane = 0; lane < 3; lane++) {
+          for (let i = 0; i < 5; i++) {
+            spawnCoin(LANES[lane], z + i * 1.8);
+          }
+        }
+        // Occasional power-up in corridor
+        if (Math.random() < 0.3 && shouldSpawnPowerups()) {
+          spawnPowerup(LANES[Math.floor(Math.random() * 3)], z + 4);
+        }
+      }
+
+      function getSkinById(id) {
+        return SHOP_ITEMS.find((x) => x.id === id) || SHOP_ITEMS[0];
+      }
+
+      function applySelectedSkin() {
+        const skin = getSkinById(selectedSkin);
+        const body = player && player.getObjectByName("body");
+        const ring = player && player.getObjectByName("ring");
+        if (body && body.material) {
+          body.material.color.setHex(skin.color);
+          body.material.emissive.setHex(skin.emissive);
+        }
+        if (ring && ring.material && !hasBoost) {
+          ring.material.color.setHex(skin.glow);
+        }
+      }
+
+      function renderShop() {
+        const grid = document.getElementById("shop-grid");
+        if (!grid) return;
+        updateWalletLabels();
+        grid.innerHTML = "";
+
+        const appendHeading = (title, note = "") => {
+          const head = document.createElement("div");
+          head.className = "shop-section-title";
+          head.textContent = title;
+          grid.appendChild(head);
+          if (note) {
+            const sub = document.createElement("div");
+            sub.className = "shop-section-note";
+            sub.textContent = note;
+            grid.appendChild(sub);
+          }
+        };
+
+        appendHeading("Скины", "Косметические изменения персонажа");
+
+        SHOP_ITEMS.forEach((item) => {
+          const owned = !!ownedShopItems[item.id];
+          const selected = selectedSkin === item.id;
+          const card = document.createElement("div");
+          card.className =
+            "shop-card" +
+            (owned ? " owned" : "") +
+            (selected ? " selected" : "");
+          const actionText = selected
+            ? "Выбрано"
+            : owned
+              ? "Выбрать"
+              : walletCoins >= item.price
+                ? `Купить за ${item.price}`
+                : `Нужно ${item.price}`;
+
+          card.innerHTML = `
+            <div class="shop-swatch" style="background:linear-gradient(135deg,#${item.color.toString(16).padStart(6, "0")},#${item.glow.toString(16).padStart(6, "0")})"></div>
+            <div class="shop-name">${item.name}</div>
+            <div class="shop-desc">${item.desc}</div>
+            <div class="shop-price">Цена: <span class="gold">${item.price}</span></div>
+            <button class="shop-btn ${owned ? "secondary" : ""}" data-kind="skin" data-id="${item.id}" ${selected ? "disabled" : ""}>${actionText}</button>
+          `;
+          grid.appendChild(card);
+        });
+
+        appendHeading("Постоянные улучшения", "Работают в каждом новом забеге");
+
+        UPGRADE_DEFS.forEach((item) => {
+          const level = shopUpgrades[item.id] || 0;
+          const maxLevel = item.prices.length;
+          const isMax = level >= maxLevel;
+          const nextPrice = isMax ? null : item.prices[level];
+          const card = document.createElement("div");
+          card.className = "shop-card" + (isMax ? " owned" : "");
+          card.innerHTML = `
+            <div class="shop-swatch" style="background:linear-gradient(135deg,#112244,#1f5fff)"></div>
+            <div class="shop-name">${item.name}</div>
+            <div class="shop-level">Уровень: ${level}/${maxLevel}</div>
+            <div class="shop-desc">${item.desc}</div>
+            <div class="shop-meta">Текущий эффект: ${getUpgradeEffectText(item.id, level)}</div>
+            <div class="shop-price">${isMax ? "Максимальный уровень" : `Цена: <span class="gold">${nextPrice}</span>`}</div>
+            <button class="shop-btn ${isMax ? "secondary" : ""}" data-kind="upgrade" data-id="${item.id}" ${isMax ? "disabled" : ""}>${isMax ? "Прокачано" : walletCoins >= nextPrice ? "Улучшить" : `Нужно ${nextPrice}`}</button>
+          `;
+          grid.appendChild(card);
+        });
+
+        appendHeading("Расходники", "Тратятся автоматически во время забега");
+
+        CONSUMABLE_DEFS.forEach((item) => {
+          const count = consumables[item.id] || 0;
+          const isMax = count >= item.max;
+          const card = document.createElement("div");
+          card.className = "shop-card" + (count > 0 ? " owned" : "");
+          card.innerHTML = `
+            <div class="shop-swatch" style="background:linear-gradient(135deg,#3a0f46,#ff4081)"></div>
+            <div class="shop-name">${item.name}</div>
+            <div class="shop-badge">В инвентаре: ${count}/${item.max}</div>
+            <div class="shop-desc">${item.desc}</div>
+            <div class="shop-price">${isMax ? "Лимит достигнут" : `Цена: <span class="gold">${item.price}</span>`}</div>
+            <button class="shop-btn ${count > 0 ? "secondary" : ""}" data-kind="consumable" data-id="${item.id}" ${isMax ? "disabled" : ""}>${isMax ? "Макс." : walletCoins >= item.price ? "Купить" : `Нужно ${item.price}`}</button>
+          `;
+          grid.appendChild(card);
+        });
+
+        grid.querySelectorAll("button[data-id]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            playSound("button");
+            const id = btn.dataset.id;
+            const kind = btn.dataset.kind;
+
+            if (kind === "skin") {
+              const item = getSkinById(id);
+              if (ownedShopItems[id]) {
+                selectedSkin = id;
+                applySelectedSkin();
+                saveShopState();
+                renderShop();
+                return;
+              }
+              if (walletCoins >= item.price) {
+                walletCoins -= item.price;
+                ownedShopItems[id] = true;
+                selectedSkin = id;
+                applySelectedSkin();
+                saveShopState();
+                updateWalletLabels();
+                flashFX(0.16, "rgba(255,215,0,.18)");
+                renderShop();
+              } else {
+                flashFX(0.14, "rgba(255,80,80,.16)");
+              }
+              return;
+            }
+
+            if (kind === "upgrade") {
+              performUpgradePurchase(id);
+              return;
+            }
+
+            if (kind === "consumable") {
+              performConsumablePurchase(id);
+            }
+          });
+        });
+      }
+
+      function openShop() {
+        gameState = "shop";
+        running = false;
+        dead = false;
+        deadTimer = 0;
+
+        document.getElementById("title").textContent = "NP Runner";
+        document.getElementById("subtitle").textContent = "Магазин";
+        document.getElementById("fs").style.display = "none";
+        document.getElementById("fc").style.display = "none";
+        document.getElementById("bs").style.display = "none";
+        document.getElementById("menu-wallet").style.display = "none";
+        document.getElementById("menu-stats").style.display = "none";
+        document.getElementById("menu-buttons").style.display = "none";
+        document.getElementById("shop-panel").style.display = "block";
+        document.getElementById("modeBtn").style.display = "none";
+        document.getElementById("ov").style.display = "";
+        document.getElementById("ov").classList.remove("h");
+        document.getElementById("hint").style.display = "none";
+        document.getElementById("dailyBtn").style.display = "";
+        if (player) {
+          player.visible = true;
+          player.position.set(LANES[1], 0, 0);
+          player.scale.set(1, 1, 1);
+          player.rotation.set(0, 0, 0);
+        }
+
+        updatePauseButton();
+        updateMissionUI();
+        renderShop();
+      }
+
+      // ═══ Stars ═══
+      function mkStars() {
+        const geo = new THREE.BufferGeometry();
+        const pos = [];
+        for (let i = 0; i < 180; i++) {
+          pos.push(
+            (Math.random() - 0.5) * 200,
+            10 + Math.random() * 40,
+            (Math.random() - 0.5) * 200,
+          );
+        }
+        geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+        const stars = new THREE.Points(
+          geo,
+          new THREE.PointsMaterial({
+            color: 0xffffff,
+            size: 0.15,
+            transparent: true,
+            opacity: 0.8,
+          }),
+        );
+        stars.name = "stars";
+        scene.add(stars);
+      }
+      // ═══ Player ═══
+      function mkPlayer() {
+        const g = new THREE.Group();
+
+        const bodyMat = new THREE.MeshPhongMaterial({
+          color: C.player,
+          emissive: 0x3a1f8a,
+          shininess: 80,
+        });
+
+        const body = new THREE.Mesh(
+          new THREE.BoxGeometry(0.7, 1.2, 0.5),
+          bodyMat,
+        );
+        body.position.y = 1.1;
+        body.castShadow = true;
+        body.name = "body";
+        g.add(body);
+
+        const head = new THREE.Mesh(
+          new THREE.SphereGeometry(0.3, 12, 12),
+          new THREE.MeshPhongMaterial({ color: 0xffccaa }),
+        );
+        head.position.y = 2.0;
+        head.castShadow = true;
+        head.name = "head";
+        g.add(head);
+
+        const leftLegPivot = new THREE.Group();
+        leftLegPivot.position.set(-0.2, 0.9, 0);
+        leftLegPivot.userData.part = "legL";
+
+        const leftLeg = new THREE.Mesh(
+          new THREE.BoxGeometry(0.25, 0.8, 0.3),
+          new THREE.MeshPhongMaterial({ color: 0x1a1a3e }),
+        );
+        leftLeg.position.y = -0.4;
+        leftLeg.castShadow = true;
+        leftLegPivot.add(leftLeg);
+        g.add(leftLegPivot);
+
+        const rightLegPivot = new THREE.Group();
+        rightLegPivot.position.set(0.2, 0.9, 0);
+        rightLegPivot.userData.part = "legR";
+
+        const rightLeg = new THREE.Mesh(
+          new THREE.BoxGeometry(0.25, 0.8, 0.3),
+          new THREE.MeshPhongMaterial({ color: 0x1a1a3e }),
+        );
+        rightLeg.position.y = -0.4;
+        rightLeg.castShadow = true;
+        rightLegPivot.add(rightLeg);
+        g.add(rightLegPivot);
+
+        const leftArmPivot = new THREE.Group();
+        leftArmPivot.position.set(-0.5, 1.55, 0);
+        leftArmPivot.userData.part = "armL";
+
+        const leftArm = new THREE.Mesh(
+          new THREE.BoxGeometry(0.18, 0.75, 0.18),
+          new THREE.MeshPhongMaterial({ color: 0x2a2a5a }),
+        );
+        leftArm.position.y = -0.35;
+        leftArm.castShadow = true;
+        leftArmPivot.add(leftArm);
+        g.add(leftArmPivot);
+
+        const rightArmPivot = new THREE.Group();
+        rightArmPivot.position.set(0.5, 1.55, 0);
+        rightArmPivot.userData.part = "armR";
+
+        const rightArm = new THREE.Mesh(
+          new THREE.BoxGeometry(0.18, 0.75, 0.18),
+          new THREE.MeshPhongMaterial({ color: 0x2a2a5a }),
+        );
+        rightArm.position.y = -0.35;
+        rightArm.castShadow = true;
+        rightArmPivot.add(rightArm);
+        g.add(rightArmPivot);
+
+        const ring = new THREE.Mesh(
+          new THREE.TorusGeometry(0.6, 0.05, 8, 24),
+          new THREE.MeshBasicMaterial({
+            color: C.glow,
+            transparent: true,
+            opacity: 0.6,
+          }),
+        );
+        ring.position.y = 0.05;
+        ring.rotation.x = Math.PI / 2;
+        ring.name = "ring";
+        g.add(ring);
+
+        const shield = new THREE.Mesh(
+          new THREE.SphereGeometry(1.2, 16, 16),
+          new THREE.MeshBasicMaterial({
+            color: C.shield,
+            transparent: true,
+            opacity: 0,
+            wireframe: true,
+          }),
+        );
+        shield.position.y = 1.2;
+        shield.name = "shield";
+        g.add(shield);
+
+        g.position.set(LANES[1], 0, 0);
+        scene.add(g);
+        player = g;
+      }
+
+      // ═══ Ground ═══
+      function mkGround() {
+        for (let i = 0; i < 8; i++) {
+          const t = new THREE.Mesh(
+            new THREE.PlaneGeometry(LW * 3 + 2, 20),
+            new THREE.MeshPhongMaterial({
+              color: i % 2 ? C.ground2 : C.ground,
+            }),
+          );
+          t.rotation.x = -Math.PI / 2;
+          t.position.z = i * 20 - 20;
+          t.receiveShadow = true;
+          scene.add(t);
+          gTiles.push(t);
+          // Lane lines
+          const lM = new THREE.MeshBasicMaterial({
+            color: 0x3a3a5c,
+            transparent: true,
+            opacity: 0.4,
+          });
+          for (let lx of [-LW / 2 - 0.55, LW / 2 + 0.55]) {
+            for (let z = -8; z < 8; z += 4) {
+              const ln = new THREE.Mesh(
+                new THREE.BoxGeometry(0.06, 0.02, 2),
+                lM,
+              );
+              ln.position.set(lx, 0.01, z);
+              t.add(ln);
+            }
+          }
+        }
+      }
+
+      // ═══ Walls ═══
+      function mkWalls() {
+        const wG = new THREE.BoxGeometry(1.5, 4, 20),
+          wM = new THREE.MeshPhongMaterial({
+            color: C.wall,
+            emissive: 0x050520,
+          });
+        for (let i = 0; i < 8; i++) {
+          const l = new THREE.Mesh(wG, wM);
+          l.position.set(-LW * 1.5 - 1.8, 2, i * 20 - 20);
+          scene.add(l);
+          wL.push(l);
+          const r = new THREE.Mesh(wG, wM);
+          r.position.set(LW * 1.5 + 1.8, 2, i * 20 - 20);
+          scene.add(r);
+          wR.push(r);
+          // Neon strips
+          const sM = new THREE.MeshBasicMaterial({
+            color: 0x00e5ff,
+            transparent: true,
+            opacity: 0.7,
+          });
+          const sl = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.1, 20), sM);
+          sl.position.set(-LW * 1.5 - 1, 3, i * 20 - 20);
+          scene.add(sl);
+          const sr = sl.clone();
+          sr.position.x = LW * 1.5 + 1;
+          scene.add(sr);
+        }
+      }
+
+      // ═══ Buildings ═══
+      function mkBuildings() {
+        for (let side of [-1, 1]) {
+          for (let i = 0; i < 9; i++) {
+            const w = 1.5 + Math.random() * 2;
+            const h = 3 + Math.random() * 8;
+            const d = 2 + Math.random() * 3;
+            const col = C.bldg[Math.floor(Math.random() * C.bldg.length)];
+            const bld = new THREE.Mesh(
+              new THREE.BoxGeometry(w, h, d),
+              new THREE.MeshPhongMaterial({ color: col, emissive: 0x020208 }),
+            );
+            bld.position.set(
+              side * (LW * 1.5 + 3.5 + Math.random() * 3),
+              h / 2,
+              i * 14 - 20 + Math.random() * 6,
+            );
+            bld.castShadow = true;
+            scene.add(bld);
+            buildings.push(bld);
+            // Windows
+            const winM = new THREE.MeshBasicMaterial({
+              color: 0x446688,
+              transparent: true,
+              opacity: 0.6,
+            });
+            for (let wy = 1; wy < h - 1; wy += 1.5) {
+              for (let wz = -(d / 2 - 0.5); wz < d / 2; wz += 1) {
+                if (Math.random() > 0.25) continue;
+                const win = new THREE.Mesh(
+                  new THREE.PlaneGeometry(0.3, 0.4),
+                  winM,
+                );
+                win.position.set(
+                  side > 0 ? -w / 2 - 0.01 : w / 2 + 0.01,
+                  wy,
+                  wz,
+                );
+                win.rotation.y = side > 0 ? Math.PI / 2 : -Math.PI / 2;
+                bld.add(win);
+              }
+            }
+          }
+        }
+      }
+
+      // ═══ Spawn Obstacle ═══
+      function createObstacleForLane(lane, z, type) {
+        let m;
+
+        if (type === "low") {
+          m = new THREE.Mesh(
+            new THREE.BoxGeometry(1.8, 0.8, 0.6),
+            new THREE.MeshPhongMaterial({
+              color: C.obs[0],
+              emissive: 0x4a0000,
+            }),
+          );
+          m.position.y = 0.4;
+          m.userData.t = "low";
+        } else if (type === "tall") {
+          m = new THREE.Mesh(
+            new THREE.BoxGeometry(1.6, 2.8, 0.8),
+            new THREE.MeshPhongMaterial({
+              color: C.obs[1],
+              emissive: 0x3a2000,
+            }),
+          );
+          m.position.y = 1.4;
+          m.userData.t = "tall";
+        } else if (type === "duck") {
+          m = new THREE.Group();
+          const postMat = new THREE.MeshPhongMaterial({
+            color: 0x666a86,
+            emissive: 0x111320,
+          });
+          const beamMat = new THREE.MeshPhongMaterial({
+            color: 0x00bcd4,
+            emissive: 0x044a55,
+          });
+          const leftPost = new THREE.Mesh(
+            new THREE.BoxGeometry(0.16, 2.2, 0.16),
+            postMat,
+          );
+          leftPost.position.set(-0.72, 1.1, 0);
+          leftPost.castShadow = true;
+          m.add(leftPost);
+          const rightPost = new THREE.Mesh(
+            new THREE.BoxGeometry(0.16, 2.2, 0.16),
+            postMat,
+          );
+          rightPost.position.set(0.72, 1.1, 0);
+          rightPost.castShadow = true;
+          m.add(rightPost);
+          const beam = new THREE.Mesh(
+            new THREE.BoxGeometry(1.75, 0.32, 0.5),
+            beamMat,
+          );
+          beam.position.set(0, 1.45, 0);
+          beam.castShadow = true;
+          m.add(beam);
+          m.userData.t = "duck";
+        } else if (type === "spinning") {
+          // Spinning cross-blade — can't jump over, must dodge to another lane
+          m = new THREE.Group();
+          const bladeMat = new THREE.MeshPhongMaterial({
+            color: C.spinning,
+            emissive: 0x4a0060,
+            shininess: 90,
+          });
+          const blade1 = new THREE.Mesh(
+            new THREE.BoxGeometry(1.8, 0.3, 0.3),
+            bladeMat,
+          );
+          blade1.castShadow = true;
+          m.add(blade1);
+          const blade2 = new THREE.Mesh(
+            new THREE.BoxGeometry(0.3, 1.8, 0.3),
+            bladeMat,
+          );
+          blade2.castShadow = true;
+          m.add(blade2);
+          const core = new THREE.Mesh(
+            new THREE.SphereGeometry(0.25, 10, 10),
+            new THREE.MeshPhongMaterial({
+              color: 0xea80fc,
+              emissive: 0x7c0090,
+              shininess: 120,
+            }),
+          );
+          m.add(core);
+          const sRing = new THREE.Mesh(
+            new THREE.TorusGeometry(0.95, 0.04, 8, 20),
+            new THREE.MeshBasicMaterial({
+              color: C.spinning,
+              transparent: true,
+              opacity: 0.35,
+            }),
+          );
+          m.add(sRing);
+          m.position.y = 1.4;
+          m.userData.t = "spinning";
+        } else if (type === "moving") {
+          // Moving obstacle — drifts between two lanes
+          m = new THREE.Group();
+          const movBody = new THREE.Mesh(
+            new THREE.BoxGeometry(1.4, 2.4, 0.7),
+            new THREE.MeshPhongMaterial({
+              color: C.moving,
+              emissive: 0x4a1800,
+              shininess: 60,
+            }),
+          );
+          movBody.position.y = 1.2;
+          movBody.castShadow = true;
+          m.add(movBody);
+          const arrowMat = new THREE.MeshBasicMaterial({
+            color: 0xffab40,
+            transparent: true,
+            opacity: 0.6,
+          });
+          const arrowL = new THREE.Mesh(
+            new THREE.BoxGeometry(0.12, 0.5, 0.12),
+            arrowMat,
+          );
+          arrowL.position.set(-0.8, 1.2, 0);
+          m.add(arrowL);
+          const arrowR = arrowL.clone();
+          arrowR.position.set(0.8, 1.2, 0);
+          m.add(arrowR);
+          m.userData.t = "moving";
+          const targetLane = lane === 0 ? 1 : lane === 2 ? 1 : (Math.random() < 0.5 ? 0 : 2);
+          m.userData.originX = LANES[lane];
+          m.userData.targetX = LANES[targetLane];
+          m.userData.movePhase = Math.random() * Math.PI * 2;
+          m.userData.moveSpeed = 1.6 + Math.random() * 0.6;
+        } else if (type === "laser") {
+          m = new THREE.Group();
+          const pillarMat = new THREE.MeshPhongMaterial({ color: 0x333333, emissive: 0x111111 });
+          const leftP = new THREE.Mesh(new THREE.BoxGeometry(0.15, 2.5, 0.15), pillarMat);
+          leftP.position.set(-0.8, 1.25, 0); leftP.castShadow = true; m.add(leftP);
+          const rightP = new THREE.Mesh(new THREE.BoxGeometry(0.15, 2.5, 0.15), pillarMat);
+          rightP.position.set(0.8, 1.25, 0); rightP.castShadow = true; m.add(rightP);
+          const beamMat = new THREE.MeshBasicMaterial({ color: C.laser, transparent: true, opacity: 0.8 });
+          const beam = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.15, 0.15), beamMat);
+          beam.position.set(0, 0.8, 0); beam.name = "laserBeam"; m.add(beam);
+          const glowMat = new THREE.MeshBasicMaterial({ color: C.laser, transparent: true, opacity: 0.2 });
+          const glowBeam = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.4, 0.4), glowMat);
+          glowBeam.position.set(0, 0.8, 0); glowBeam.name = "laserGlow"; m.add(glowBeam);
+          m.userData.t = "laser";
+          m.userData.laserPhase = Math.random() * Math.PI * 2;
+        } else {
+          m = new THREE.Mesh(
+            new THREE.BoxGeometry(1.8, 3.2, 3.5),
+            new THREE.MeshPhongMaterial({
+              color: C.obs[2],
+              emissive: 0x3a3000,
+            }),
+          );
+          m.position.y = 1.6;
+          m.userData.t = "train";
+        }
+
+        m.position.x = LANES[lane];
+        m.position.z = z;
+        m.castShadow = true;
+        m.userData.lane = lane;
+        scene.add(m);
+        obs.push(m);
+        return m;
+      }
+
+
+      function spawnObs(z) {
+        // During coin corridor, spawn corridor waves instead of obstacles
+        if (inCoinCorridor) {
+          spawnCorridorWave(z);
+          // Count corridor waves as patterns for milestone completion
+          if (milestoneState && milestoneState.type === "coinCorridor") {
+            milestoneState.remainingPatterns -= 1;
+            updateMilestoneUI();
+            if (milestoneState.remainingPatterns <= 0) finishMilestoneSection();
+          }
+          return;
+        }
+
+        // Gate chance increases with difficulty
+        const gateChance = difficultyLevel >= 2 ? 0.08 + difficultyLevel * 0.02 : 0;
+        if (Math.random() < gateChance) {
+          const gate = createGatePattern(z);
+          lastSpawnLane = gate.safeLane;
+          lastObstacleType = "gate";
+          return;
+        }
+
+        const first = createPattern(z);
+        lastSpawnLane = first.safeLane;
+        lastObstacleType =
+          first.safeAction === "jump" ? "low" : first.safeAction === "slide" ? "duck" : "tall";
+
+        const effDifficulty = getEffectiveDifficulty();
+        let secondWaveChance = effDifficulty >= 3 ? 0.24 : 0.06;
+        if (milestoneState && (milestoneState.type === "trainRush" || milestoneState.type === "agility")) {
+          secondWaveChance += 0.22;
+        }
+        if (getCurrentMode().id === "hardcore") secondWaveChance += 0.1;
+        if (getCurrentMode().id === "zen") secondWaveChance -= 0.08;
+
+        if (Math.random() < Math.max(0, secondWaveChance)) {
+          const altLanes = [0, 1, 2].filter((lane) => lane !== first.safeLane);
+          const secondSafeLane = altLanes[Math.floor(Math.random() * altLanes.length)];
+          createPattern(z + 7, secondSafeLane);
+        }
+
+        updateLaneGuide(upcomingPatterns.find((p) => p.z === z) || null);
+      }
+
+      // ═══ Spawn Coin ═══
+      function spawnCoin(x, z) {
+        const c = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.25, 0.25, 0.08, 12),
+          new THREE.MeshPhongMaterial({
+            color: C.coin,
+            emissive: 0x997700,
+            shininess: 100,
+          }),
+        );
+        c.position.set(x, 1.2, z);
+        c.rotation.x = Math.PI / 2;
+        c.userData.col = false;
+        scene.add(c);
+        cObjs.push(c);
+      }
+
+      // ═══ Spawn Power-up ═══
+      function spawnPowerup(x, z) {
+        const types = ["shield", "magnet", "boost"];
+        const type = types[Math.floor(Math.random() * types.length)];
+        const colors = { shield: C.shield, magnet: C.magnet, boost: C.boost };
+        const g = new THREE.Group();
+        // Floating cube
+        const cube = new THREE.Mesh(
+          new THREE.BoxGeometry(0.6, 0.6, 0.6),
+          new THREE.MeshPhongMaterial({
+            color: colors[type],
+            emissive: colors[type],
+            emissiveIntensity: 0.3,
+            shininess: 100,
+          }),
+        );
+        cube.position.y = 1.5;
+        g.add(cube);
+        // Glow sphere
+        const glow = new THREE.Mesh(
+          new THREE.SphereGeometry(0.5, 8, 8),
+          new THREE.MeshBasicMaterial({
+            color: colors[type],
+            transparent: true,
+            opacity: 0.2,
+          }),
+        );
+        glow.position.y = 1.5;
+        g.add(glow);
+        g.position.set(x, 0, z);
+        g.userData = { type: type, col: false };
+        scene.add(g);
+        powerups.push(g);
+      }
+
+
+      // ═══ Server Achievements Sync ═══
+      const ACHIEVE_API = "/api/achievements/";
+      let serverPlayerId = localStorage.getItem("nprunner_player_id");
+      if (!serverPlayerId) {
+        serverPlayerId = "player_" + Math.random().toString(36).slice(2, 10);
+        localStorage.setItem("nprunner_player_id", serverPlayerId);
+      }
+
+      async function syncAchievements(finalScore, finalCoins) {
+        try {
+          const unlocked = [];
+          if (stats.achievements) {
+            for (const [k, v] of Object.entries(stats.achievements)) {
+              if (v) unlocked.push(k);
+            }
+          }
+          await fetch(ACHIEVE_API + serverPlayerId, {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({
+              score: finalScore || score,
+              coins: finalCoins || sessionStats.coins,
+              achievements: unlocked,
+            }),
+          });
+        } catch(e) { console.warn("sync fail:", e); }
+      }
+
+      // ═══ Particles ═══
+      function spawnParticles(pos, color, count) {
+        for (let i = 0; i < count; i++) {
+          const size = 0.08 + Math.random() * 0.1;
+          const p = new THREE.Mesh(
+            new THREE.BoxGeometry(size, size, size),
+            new THREE.MeshBasicMaterial({
+              color: color,
+              transparent: true,
+              opacity: 1,
+            }),
+          );
+          p.position.copy(pos);
+          p.userData.vel = new THREE.Vector3(
+            (Math.random() - 0.5) * 0.15,
+            Math.random() * 0.12 + 0.05,
+            (Math.random() - 0.5) * 0.15,
+          );
+          p.userData.life = 0.6 + Math.random() * 0.4;
+          p.userData.maxLife = p.userData.life;
+          scene.add(p);
+          particles.push(p);
+        }
+      }
+
+      function updateParticles(dt) {
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.userData.life -= dt;
+          if (p.userData.life <= 0) {
+            scene.remove(p);
+            particles.splice(i, 1);
+            continue;
+          }
+          p.position.add(p.userData.vel);
+          p.userData.vel.y -= 0.005;
+          p.material.opacity = p.userData.life / p.userData.maxLife;
+          p.rotation.x += dt * 5;
+          p.rotation.z += dt * 3;
+        }
+      }
+
+      // ═══ Death Animation ═══
+      function startDeath() {
+        playSound("hit");
+        flashFX(0.3, "rgba(255,90,90,.22)");
+        dead = true;
+        deadTimer = 1.5;
+        // Explode player parts
+        const pos = player.position.clone();
+        pos.y += 1;
+        spawnParticles(pos, C.player, 20);
+        spawnParticles(pos, 0xffccaa, 8);
+        spawnParticles(pos, 0x1a1a3e, 6);
+        player.visible = false;
+        // Camera shake
+        camera.userData.shake = 0.5;
+      }
+
+      // ═══ Controls ═══
+      function setupCtrl() {
+        let sx = 0,
+          sy = 0,
+          st = 0;
+        document.addEventListener("pointerdown", unlockAudio, {
+          passive: true,
+        });
+        document.addEventListener("keydown", unlockAudio);
+        window.addEventListener("blur", () => {
+          if (gameState === "playing") pauseGame();
+        });
+
+        document.addEventListener(
+          "touchstart",
+          (e) => {
+            sx = e.touches[0].clientX;
+            sy = e.touches[0].clientY;
+            st = Date.now();
+          },
+          { passive: true },
+        );
+        document.addEventListener(
+          "touchend",
+          (e) => {
+            if (!running || dead) return;
+            const dx = e.changedTouches[0].clientX - sx,
+              dy = e.changedTouches[0].clientY - sy;
+            if (Date.now() - st > 500) return;
+            if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 30) {
+              dx > 0 ? moveL() : moveR();
+            } else if (Math.abs(dy) > 30) {
+              dy < 0 ? jump() : slide();
+            }
+          },
+          { passive: true },
+        );
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "p" || e.key === "P" || e.key === "з" || e.key === "З") {
+            togglePause();
+            return;
+          }
+
+          if (e.key === "Escape") {
+            playSound("button");
+            showMainMenu();
+            return;
+          }
+
+          if (!running || dead) return;
+
+          if (e.key === "ArrowLeft" || e.key === "a") moveR();
+          if (e.key === "ArrowRight" || e.key === "d") moveL();
+          if (e.key === "ArrowUp" || e.key === "w" || e.key === " ") jump();
+          if (e.key === "ArrowDown" || e.key === "s") slide();
+        });
+
+        document.getElementById("pbtn").addEventListener(
+          "touchstart",
+          (e) => {
+            e.preventDefault();
+            if (gameState === "menu" || gameState === "gameover") handlePlayRequest();
+            else if (gameState === "paused") resumeGame();
+          },
+          { passive: false },
+        );
+        document.getElementById("pbtn").addEventListener("click", () => {
+          if (gameState === "menu" || gameState === "gameover") handlePlayRequest();
+          else if (gameState === "paused") resumeGame();
+        });
+        document.getElementById("modeBtn").addEventListener("click", () => {
+          playSound("button");
+          if (gameState === "menu") cycleGameMode();
+        });
+        document.getElementById("shopBtn").addEventListener("click", () => {
+          handleShopRequest();
+        });
+        document.getElementById("modeBtn").addEventListener(
+          "touchstart",
+          (e) => {
+            e.preventDefault();
+            playSound("button");
+            if (gameState === "menu") cycleGameMode();
+          },
+          { passive: false },
+        );
+        document.getElementById("shopBtn").addEventListener(
+          "touchstart",
+          (e) => {
+            e.preventDefault();
+            handleShopRequest();
+          },
+          { passive: false },
+        );
+        document.getElementById("dailyBtn").addEventListener("click", () => {
+          playSound("button");
+          claimDailyReward();
+        });
+        document.getElementById("dailyBtn").addEventListener(
+          "touchstart",
+          (e) => {
+            e.preventDefault();
+            playSound("button");
+            claimDailyReward();
+          },
+          { passive: false },
+        );
+        document.getElementById("shopBackBtn").addEventListener("click", () => {
+          playSound("button");
+          showMainMenu();
+        });
+        document.getElementById("shopBackBtn").addEventListener(
+          "touchstart",
+          (e) => {
+            e.preventDefault();
+            playSound("button");
+            showMainMenu();
+          },
+          { passive: false },
+        );
+        document.getElementById("exitBtn").addEventListener("click", exitGame);
+        document.getElementById("exitBtn").addEventListener(
+          "touchstart",
+          (e) => {
+            e.preventDefault();
+            playSound("button");
+            exitGame();
+          },
+          { passive: false },
+        );
+
+        document.getElementById("menuBtn").addEventListener("click", () => {
+          playSound("button");
+          showMainMenu();
+        });
+        document.getElementById("menuBtn").addEventListener(
+          "touchstart",
+          (e) => {
+            e.preventDefault();
+            playSound("button");
+            showMainMenu();
+          },
+          { passive: false },
+        );
+        document.getElementById("btnL").addEventListener(
+          "touchstart",
+          (e) => {
+            e.preventDefault();
+            if (running && !dead) moveR();
+          },
+          { passive: false },
+        );
+        document.getElementById("btnR").addEventListener(
+          "touchstart",
+          (e) => {
+            e.preventDefault();
+            if (running && !dead) moveL();
+          },
+          { passive: false },
+        );
+        document.getElementById("btnJ").addEventListener(
+          "touchstart",
+          (e) => {
+            e.preventDefault();
+            if (running && !dead) jump();
+          },
+          { passive: false },
+        );
+        document.getElementById("btnS").addEventListener(
+          "touchstart",
+          (e) => {
+            e.preventDefault();
+            if (running && !dead) slide();
+          },
+          { passive: false },
+        );
+        document.getElementById("pauseBtn").addEventListener("click", () => {
+          playSound("button");
+          togglePause();
+        });
+      }
+      function moveL() {
+        if (pLane > 0) {
+          pLane--;
+          tX = LANES[pLane];
+        }
+      }
+      function moveR() {
+        if (pLane < 2) {
+          pLane++;
+          tX = LANES[pLane];
+        }
+      }
+      function jump() {
+        if (jumping) {
+          queueAction("jump");
+          return;
+        }
+        doJump();
+      }
+      function slide() {
+        if (jumping || sliding) {
+          queueAction("slide");
+          return;
+        }
+        doSlide();
+      }
+
+      // ═══ Start / End ═══
+      function showMainMenu() {
+        gameState = "menu";
+        running = false;
+        dead = false;
+        deadTimer = 0;
+        inCoinCorridor = false;
+        corridorSpeedBonus = 0;
+        milestoneState = null;
+        document.body.classList.remove("event-fog");
+        document.body.classList.remove("event-corridor");
+
+        const ov = document.getElementById("ov");
+        const title = document.getElementById("title");
+        const subtitle = document.getElementById("subtitle");
+        const pbtn = document.getElementById("pbtn");
+        const modeBtn = document.getElementById("modeBtn");
+        const shopBtn = document.getElementById("shopBtn");
+        const dailyBtn = document.getElementById("dailyBtn");
+        const exitBtn = document.getElementById("exitBtn");
+        const menuBtn = document.getElementById("menuBtn");
+        const menuButtons = document.getElementById("menu-buttons");
+        const menuWallet = document.getElementById("menu-wallet");
+        const menuStats = document.getElementById("menu-stats");
+        const shopPanel = document.getElementById("shop-panel");
+
+        document.getElementById("fs").style.display = "none";
+        document.getElementById("fc").style.display = "none";
+        document.getElementById("bs").style.display = "none";
+
+        title.textContent = "NP Runner";
+        subtitle.textContent = "Главное меню";
+
+        if (menuWallet) menuWallet.style.display = "block";
+        if (menuStats) menuStats.style.display = "block";
+        if (menuButtons) menuButtons.style.display = "flex";
+        if (shopPanel) shopPanel.style.display = "none";
+
+        pbtn.textContent = "ИГРАТЬ";
+        pbtn.style.display = "";
+        modeBtn.style.display = "";
+        shopBtn.style.display = "";
+        dailyBtn.style.display = "";
+        exitBtn.style.display = "";
+        menuBtn.style.display = "none";
+
+        ov.style.display = "";
+        ov.classList.remove("h");
+
+        document.getElementById("hint").style.display = "none";
+        document.getElementById("mission-bar").style.display = "none";
+        updateLaneGuide(null);
+        const fx = document.getElementById("fxflash");
+        if (fx) fx.style.opacity = "0";
+        if (player) {
+          player.visible = true;
+          applySelectedSkin();
+          player.position.set(LANES[1], 0, 0);
+          player.scale.set(1, 1, 1);
+          player.rotation.set(0, 0, 0);
+        }
+        if (camera) {
+          camera.up.set(0, 1, 0);
+          camera.position.set(0, 5.5, -7);
+          camera.lookAt(0, 1, 15);
+          camera.rotation.z = 0;
+          camera.fov = 65;
+          camera.updateProjectionMatrix();
+        }
+        updateWalletLabels();
+        updatePauseButton();
+        updateMissionUI();
+        if (isGameInitialized) renderShop();
+      }
+
+      function showGameOverMenu() {
+        syncAchievements(score, sessionStats.coins);
+        gameState = "gameover";
+
+        document.getElementById("title").textContent = "GAME OVER";
+        document.getElementById("subtitle").textContent = `Режим: ${getCurrentMode().label}`;
+
+        document.getElementById("fs").style.display = "block";
+        document.getElementById("fsv").textContent = score;
+        document.getElementById("fc").style.display = "block";
+        document.getElementById("fcv").textContent = coins;
+        document.getElementById("bs").style.display = "block";
+        document.getElementById("bsv").textContent = best;
+
+        document.getElementById("menu-wallet").style.display = "none";
+        document.getElementById("menu-stats").style.display = "none";
+        document.getElementById("menu-buttons").style.display = "flex";
+        document.getElementById("shop-panel").style.display = "none";
+        document.getElementById("pbtn").style.display = ""; document.getElementById("pbtn").textContent = "ИГРАТЬ СНОВА";
+        document.getElementById("modeBtn").style.display = "none";
+        document.getElementById("shopBtn").style.display = "none";
+        document.getElementById("dailyBtn").style.display = "none";
+        document.getElementById("exitBtn").style.display = "none";
+        document.getElementById("menuBtn").style.display = "";
+
+        document.getElementById("ov").style.display = "";
+        document.getElementById("ov").classList.remove("h");
+        document.getElementById("hint").style.display = "none";
+        document.getElementById("mission-bar").style.display = "none";
+        updateLaneGuide(null);
+        const fx = document.getElementById("fxflash");
+        if (fx) fx.style.opacity = "0";
+        updatePauseButton();
+      }
+
+      function exitGame() {
+        if (window.Telegram && window.Telegram.WebApp) {
+          window.Telegram.WebApp.close();
+          return;
+        }
+
+        if (window.close) {
+          window.close();
+        }
+
+        window.location.href = "about:blank";
+      }
+
+
+      function startGame() {
+        const mode = getCurrentMode();
+        unlockAudio();
+        playSound("start");
+        flashFX(0.22, "rgba(0,229,255,.22)");
+        gameState = "playing";
+        running = true;
+        clock.start();
+        clock.getDelta();
+
+        stats.runs = (stats.runs || 0) + 1;
+        runStartTime = Date.now();
+        // Daily Challenge: увеличиваем счётчик забегов за сегодня и обнуляем powerupsRun
+        try {
+          const dstate = getDailyChallenge();
+          dstate.runsToday = (dstate.runsToday || 0) + 1;
+          dstate.powerupsRun = 0;
+          saveDailyState(dstate);
+          showDailyBanner();
+        } catch(e) {}
+        score = 0;
+        scoreFloat = 0;
+        coins = 0;
+        speed = SI * mode.speedMul;
+        pLane = 1;
+        tX = LANES[1];
+        timeLeft = mode.timeLimit || 0;
+        currentRunUsedRevive = false;
+        comboCount = 0;
+        comboMultiplier = 1;
+        comboTimer = 0;
+        comboBest = 1;
+        milestoneState = null;
+        inCoinCorridor = false;
+        corridorTimer = 0;
+        corridorSpeedBonus = 0;
+        nextMilestoneScore = mode.timeLimit > 0 ? 2000 : 3000;
+        eventFogStrength = 0;
+        trailTimer = 0;
+        laneSwitchKick = 0;
+        laneSwitchDir = 0;
+
+        sessionStats = {
+          jumps: 0,
+          slides: 0,
+          powerups: 0,
+          patterns: 0,
+        };
+        upcomingPatterns = [];
+        clearBufferedAction();
+
+        player.position.set(LANES[1], 0, 0);
+        player.scale.set(1, 1, 1);
+        player.rotation.set(0, 0, 0);
+        player.visible = true;
+        if (camera) {
+          camera.up.set(0, 1, 0);
+          camera.position.set(0, 5.5, -7);
+          camera.lookAt(0, 1, 15);
+          camera.rotation.z = 0;
+          camera.fov = 65;
+          camera.updateProjectionMatrix();
+        }
+
+        jumping = false;
+        jV = 0;
+        sliding = false;
+        sT = 0;
+        nOZ = 30;
+        dead = false;
+        deadTimer = 0;
+
+        hasShield = false;
+        shieldTimer = 0;
+        hasMagnet = false;
+        magnetTimer = 0;
+        hasBoost = false;
+        boostTimer = 0;
+        boostSpeedMul = 1;
+        runPhase = 0;
+        difficultyLevel = 0;
+        maxRuntimeSpeed = SM * mode.speedMul;
+        spawnGapMin = MG + (mode.id === "zen" ? 1.4 : mode.id === "hardcore" ? -1.0 : 0);
+        spawnGapVar = 10;
+        lastSpawnLane = 1;
+        lastObstacleType = "tall";
+        lastDifficultyBanner = -1;
+
+        obs.forEach((o) => scene.remove(o));
+        cObjs.forEach((c) => scene.remove(c));
+        powerups.forEach((p) => scene.remove(p));
+        particles.forEach((p) => scene.remove(p));
+
+        obs = [];
+        cObjs = [];
+        powerups = [];
+        particles = [];
+
+        const sb = player.getObjectByName("shield");
+        if (sb) sb.material.opacity = 0;
+
+        applySelectedSkin();
+        updatePowerupHUD();
+        updateMissionUI();
+        updateModeUI();
+        updateComboUI();
+        updateMilestoneUI();
+        checkAchievements();
+        saveShopState();
+
+        const ov = document.getElementById("ov");
+        if (ov) ov.classList.add("h");
+        document.getElementById("shop-panel").style.display = "none";
+        document.getElementById("menu-wallet").style.display = "none";
+        document.getElementById("menu-stats").style.display = "none";
+        document.getElementById("menu-buttons").style.display = "flex";
+
+        const hint = document.getElementById("hint");
+        if (hint) hint.style.display = "block";
+
+        document.getElementById("coins").textContent = "0";
+        document.getElementById("score").textContent = "0";
+        updatePauseButton();
+      }
+
+      function endGame() {
+        running = false;
+
+        if (score > best) {
+          best = score;
+        }
+        resetCombo();
+        milestoneState = null;
+        inCoinCorridor = false;
+        corridorSpeedBonus = 0;
+        document.body.classList.remove("event-corridor");
+        updateMilestoneUI();
+        modeRecords[selectedMode] = Math.max(getModeRecord(selectedMode), score);
+
+        stats.totalScore = Math.max(stats.totalScore || 0, score);
+        stats.totalDistance = Math.max(stats.totalDistance || 0, score);
+        checkAchievements();
+        saveShopState();
+
+        setTimeout(() => {
+          flashFX(0.18, "rgba(255,255,255,.15)");
+          showGameOverMenu();
+
+          if (window.TelegramGameProxy) {
+            TelegramGameProxy.shareScore();
+          }
+        }, 1200);
+      }
+
+      // ═══ Collision ═══
+      function checkCol() {
+        const px = player.position.x,
+          py = player.position.y;
+        for (const o of obs) {
+          const dz = Math.abs(-o.position.z);
+          // Use current position for moving obstacles
+          const ox = o.userData.t === "moving" ? o.position.x : o.position.x;
+          const dx = Math.abs(px - ox);
+          let hw = 0.8,
+            hd = 0.3,
+            oh = 2.8;
+          if (o.userData.t === "low") {
+            hw = 0.8;
+            hd = 0.3;
+            oh = 0.8;
+          } else if (o.userData.t === "duck") {
+            hw = 0.9;
+            hd = 0.28;
+            oh = 1.9;
+          } else if (o.userData.t === "train") {
+            hw = 0.8;
+            hd = 1.7;
+            oh = 3.2;
+          } else if (o.userData.t === "spinning") {
+            hw = 0.85;
+            hd = 0.3;
+            oh = 3.0; // Can't jump over spinning blades
+          } else if (o.userData.t === "moving") {
+            hw = 0.65;
+            hd = 0.35;
+            oh = 2.4;
+          } else if (o.userData.t === "laser") {
+            hw = 0.75;
+            hd = 0.3;
+            // Laser beam oscillates - get Y from laserPhase
+            const lY = 0.5 + Math.sin(o.userData.laserPhase || 0) * 0.8;
+            if (Math.abs(py - lY) > 0.55) continue; // jumped over or ducked under
+            oh = lY + 0.5;
+          } else if (o.userData.t === "gateBlocked") {
+            hw = 0.9;
+            hd = 0.35;
+            oh = 3.2;
+          } else if (o.userData.t === "gateOpen") {
+            // Open gate — no collision (passable)
+            continue;
+          }
+          if (dx < hw + 0.3 && dz < hd + 0.25) {
+            if (o.userData.t === "low" && py > 0.9) continue;
+            if (o.userData.t === "duck" && sliding) continue;
+            if (py < oh - 0.3 || o.userData.t === "duck") {
+              if (hasShield) {
+                hasShield = false;
+                shieldTimer = 0;
+                const sb = player.getObjectByName("shield");
+                if (sb) sb.material.opacity = 0;
+                updatePowerupHUD();
+                scene.remove(o);
+                obs = obs.filter((x) => x !== o);
+                spawnParticles(o.position.clone(), C.shield, 15);
+                resetCombo("щит");
+                return false;
+              }
+              if (tryUseRevive(o)) {
+                resetCombo("воскрешение");
+                return false;
+              }
+              return true;
+            }
+          }
+        }
+        return false;
+      }
+
+      // ═══ Collect ═══
+      function collectCoins() {
+        const px = player.position.x,
+          py = player.position.y;
+        const magnetRange = hasMagnet ? getMagnetRange() : 0.8;
+        for (const c of cObjs) {
+          if (c.userData.col) continue;
+          const dx = Math.abs(px - c.position.x),
+            dz = Math.abs(-c.position.z);
+          if (hasMagnet && dx < magnetRange && dz < magnetRange) {
+            c.position.x += (px - c.position.x) * 0.15;
+            c.position.z += (0 - c.position.z) * 0.15;
+          }
+          if (dx < 0.8 && Math.abs(py + 1.2 - c.position.y) < 1.5 && dz < 0.8) {
+            c.userData.col = true;
+            scene.remove(c);
+            const mul = hasBoost ? 2 : 1;
+            const award = getCoinValue() * mul;
+            coins += award;
+            try { checkDailyChallenge(); } catch(e) {}
+            walletCoins += award;
+            stats.totalCoins = (stats.totalCoins || 0) + award;
+            saveShopState();
+            updateWalletLabels();
+            document.getElementById("coins").textContent = coins;
+            playSound("coin");
+            pulseHUD("cd");
+            spawnParticles(c.position.clone(), C.coin, 8);
+            justCollectedCoinAt = performance.now();
+            maybeCompleteMission();
+            checkAchievements();
+          }
+        }
+      }
+
+      function collectPowerups() {
+        const px = player.position.x,
+          py = player.position.y;
+        for (const p of powerups) {
+          if (p.userData.col) continue;
+          const dx = Math.abs(px - p.position.x),
+            dz = Math.abs(-p.position.z);
+          if (dx < 1 && dz < 1) {
+            p.userData.col = true;
+            scene.remove(p);
+            const t = p.userData.type;
+            if (t === "shield") {
+              hasShield = true;
+              shieldTimer = getShieldDuration();
+              const sb = player.getObjectByName("shield");
+              if (sb) sb.material.opacity = 0.3;
+            } else if (t === "magnet") {
+              hasMagnet = true;
+              magnetTimer = getMagnetDuration();
+            } else if (t === "boost") {
+              hasBoost = true;
+              boostTimer = getBoostDuration();
+              boostSpeedMul = 1.5;
+            }
+            stats.powerups = (stats.powerups || 0) + 1;
+            try {
+              const dstate = getDailyChallenge();
+              dstate.powerupsRun = (dstate.powerupsRun || 0) + 1;
+              saveDailyState(dstate);
+              checkDailyChallenge();
+            } catch(e) {}
+            sessionStats.powerups = (sessionStats.powerups || 0) + 1;
+            playSound("power");
+            flashFX(
+              0.16,
+              t === "shield"
+                ? "rgba(0,229,255,.18)"
+                : t === "magnet"
+                  ? "rgba(255,0,255,.16)"
+                  : "rgba(255,120,0,.18)",
+            );
+            pulseHUD("sd");
+            spawnParticles(
+              p.position.clone(),
+              t === "shield" ? C.shield : t === "magnet" ? C.magnet : C.boost,
+              12,
+            );
+            updatePowerupHUD();
+            maybeCompleteMission();
+            checkAchievements();
+            saveShopState();
+          }
+        }
+      }
+
+      function updatePowerupHUD() {
+        const shieldInd = document.getElementById("shield-ind");
+        const magnetInd = document.getElementById("magnet-ind");
+        const boostInd = document.getElementById("boost-ind");
+
+        if (shieldInd) {
+          shieldInd.classList.toggle("active", hasShield);
+        }
+
+        if (magnetInd) {
+          magnetInd.classList.toggle("active", hasMagnet);
+        }
+
+        if (boostInd) {
+          boostInd.classList.toggle("active", hasBoost);
+        }
+      }
+
+      function updatePowerups(dt) {
+        if (hasShield) {
+          shieldTimer -= dt;
+          if (shieldTimer <= 0) {
+            hasShield = false;
+            const sb = player.getObjectByName("shield");
+            if (sb) sb.material.opacity = 0;
+          }
+        }
+        if (hasMagnet) {
+          magnetTimer -= dt;
+          if (magnetTimer <= 0) hasMagnet = false;
+        }
+        if (hasBoost) {
+          boostTimer -= dt;
+          if (boostTimer <= 0) {
+            hasBoost = false;
+            boostSpeedMul = 1;
+          }
+        }
+        updatePowerupHUD();
+        const sb = player.getObjectByName("shield");
+        if (sb && hasShield) {
+          sb.rotation.y += dt * 2;
+          sb.material.opacity = 0.2 + Math.sin(Date.now() * 0.005) * 0.1;
+        }
+      }
+
+      // ═══ Sky gradient ═══
+      function updateSky() {
+        const t = Math.min((speed - SI) / (SM - SI), 1);
+        const c1 = new THREE.Color(C.sky1),
+          c2 = new THREE.Color(C.sky2);
+        c1.lerp(c2, t);
+        scene.background.copy(c1);
+        scene.fog.color.copy(c1);
+      }
+
+      // ═══ Animate ═══
+
+      function animate() {
+        requestAnimationFrame(animate);
+        try {
+        const dt = Math.min(clock.getDelta(), 0.05);
+
+        if (!camera || !renderer) return;
+        if (!camera.userData) camera.userData = {};
+
+        if (camera.userData.shake > 0) {
+          camera.userData.shake -= dt * 2;
+          const s = camera.userData.shake;
+          camera.position.x += (Math.random() - 0.5) * s * 0.3;
+          camera.position.y += 5.5 + (Math.random() - 0.5) * s * 0.2 - camera.position.y;
+        }
+
+        updateParticles(dt);
+
+        if (dead) {
+          deadTimer -= dt;
+          if (deadTimer <= 0 && running) endGame();
+          renderer.render(scene, camera);
+          return;
+        }
+
+        if (running) {
+          processBufferedAction(dt);
+          updateDifficulty();
+          updateCombo(dt);
+
+          const mode = getCurrentMode();
+          speed = Math.min(speed + SA * mode.speedMul, maxRuntimeSpeed);
+          const effSpeed = speed * boostSpeedMul + corridorSpeedBonus;
+          const mz = effSpeed * 60 * dt;
+
+          if (mode.timeLimit > 0) {
+            timeLeft -= dt;
+            const timeValue = document.getElementById("timeValue");
+            if (timeValue) timeValue.textContent = formatSeconds(timeLeft);
+            if (timeLeft <= 0) {
+              timeLeft = 0;
+              endGame();
+              renderer.render(scene, camera);
+              return;
+            }
+          }
+
+          if (score >= nextMilestoneScore && !milestoneState) {
+            startMilestoneSection();
+            nextMilestoneScore += selectedMode === "timeattack" ? 2200 : 3000;
+          }
+
+          player.position.x += (tX - player.position.x) * 0.18;
+
+          if (jumping) {
+            jV -= 0.015;
+            player.position.y += jV;
+            if (player.position.y <= 0) {
+              player.position.y = 0;
+              jumping = false;
+              jV = 0;
+            }
+          }
+
+          if (sliding) {
+            sT -= dt;
+            player.scale.y = 0.4;
+            player.position.y = 0;
+            if (sT <= 0) {
+              sliding = false;
+              player.scale.y = 1;
+            }
+          } else if (!jumping) {
+            player.scale.y += (1 - player.scale.y) * 0.2;
+          }
+
+          runPhase += dt * (8 + effSpeed * 14);
+          const bodyBob = Math.sin(runPhase) * 0.05;
+          const bodyTilt = Math.sin(runPhase * 0.5) * 0.03;
+          const bodyStretch = Math.sin(runPhase) * 0.025;
+          const limbSwing = Math.sin(runPhase * 2.1);
+
+          if (!jumping && !sliding) {
+            player.position.y += (bodyBob - player.position.y) * 0.22;
+            player.rotation.z += (bodyTilt - player.rotation.z) * 0.18;
+            player.rotation.x += (0.08 - player.rotation.x) * 0.18;
+            player.scale.x += (1 - bodyStretch * 0.35 - player.scale.x) * 0.18;
+            player.scale.y += (1 + bodyStretch - player.scale.y) * 0.18;
+            player.scale.z += (1 - player.scale.z) * 0.18;
+          } else if (jumping) {
+            player.rotation.x += (-0.12 - player.rotation.x) * 0.18;
+            player.rotation.z += (0 - player.rotation.z) * 0.18;
+            player.scale.x += (1 - player.scale.x) * 0.18;
+            player.scale.y += (1 - player.scale.y) * 0.18;
+            player.scale.z += (1 - player.scale.z) * 0.18;
+          } else if (sliding) {
+            player.rotation.x += (0.22 - player.rotation.x) * 0.18;
+            player.rotation.z += (0 - player.rotation.z) * 0.18;
+            player.scale.x += (1.08 - player.scale.x) * 0.18;
+            player.scale.z += (1.05 - player.scale.z) * 0.18;
+          }
+
+          player.children.forEach((c) => {
+            if (c.userData && c.userData.part === "legL") {
+              c.rotation.x += (limbSwing * 0.95 - c.rotation.x) * 0.22;
+              c.position.z += (limbSwing * 0.04 - c.position.z) * 0.22;
+            }
+            if (c.userData && c.userData.part === "legR") {
+              c.rotation.x += (-limbSwing * 0.95 - c.rotation.x) * 0.22;
+              c.position.z += (-limbSwing * 0.04 - c.position.z) * 0.22;
+            }
+            if (c.userData && c.userData.part === "armL") {
+              c.rotation.x += (-limbSwing * 0.8 - c.rotation.x) * 0.22;
+            }
+            if (c.userData && c.userData.part === "armR") {
+              c.rotation.x += (limbSwing * 0.8 - c.rotation.x) * 0.22;
+            }
+          });
+
+          const ring = player.getObjectByName("ring");
+          if (ring) {
+            ring.rotation.z += dt * 4;
+            ring.rotation.y += dt * 2;
+            ring.material.opacity = 0.5 + Math.sin(Date.now() * 0.01) * 0.2;
+            if (hasBoost) ring.material.color.setHex(C.boost);
+            else ring.material.color.setHex(getSkinById(selectedSkin).glow);
+          }
+
+          obs.forEach((o) => {
+            o.position.z -= mz;
+            // Animate spinning obstacles
+            if (o.userData.t === "spinning") {
+              o.rotation.z += dt * 4.5;
+              o.rotation.y += dt * 1.5;
+            }
+            // Animate moving obstacles
+            if (o.userData.t === "moving") {
+              o.userData.movePhase += dt * o.userData.moveSpeed;
+              const t = (Math.sin(o.userData.movePhase) + 1) * 0.5;
+              o.position.x = o.userData.originX + (o.userData.targetX - o.userData.originX) * t;
+            }
+          });
+          cObjs.forEach((c) => {
+            c.position.z -= mz;
+            c.rotation.z += dt * 3;
+          });
+          powerups.forEach((p) => {
+            p.position.z -= mz;
+            if (p.children[0]) {
+              p.children[0].rotation.y += dt * 2;
+              p.children[0].rotation.x += dt;
+            }
+          });
+
+          gTiles.forEach((t) => {
+            t.position.z -= mz;
+            if (t.position.z < -30) t.position.z += 160;
+          });
+
+          wL.forEach((w, i) => {
+            w.position.z -= mz;
+            if (w.position.z < -30) w.position.z += 160;
+            wR[i].position.z = w.position.z;
+          });
+
+          buildings.forEach((b) => {
+            b.position.z -= mz;
+            if (b.position.z < -30) b.position.z += 140 + Math.random() * 20;
+          });
+
+          updateIncomingPatterns(mz);
+
+          nOZ -= mz;
+          if (nOZ <= SD) {
+            spawnObs(SD + 20);
+            nOZ = SD + spawnGapMin + Math.random() * spawnGapVar;
+          }
+
+          obs = obs.filter((o) => {
+            if (o.position.z < DD) {
+              scene.remove(o);
+              return false;
+            }
+            return true;
+          });
+
+          cObjs = cObjs.filter((c) => {
+            if (c.position.z < DD || c.userData.col) {
+              scene.remove(c);
+              return false;
+            }
+            return true;
+          });
+
+          powerups = powerups.filter((p) => {
+            if (p.position.z < DD || p.userData.col) {
+              scene.remove(p);
+              return false;
+            }
+            return true;
+          });
+
+          if (checkCol()) {
+            startDeath();
+            return;
+          }
+
+          collectCoins();
+          collectPowerups();
+          updatePowerups(dt);
+          updateSky();
+          maybeTriggerTrail(dt);
+
+          const scoreMul = (hasBoost ? 2 : 1) * getCurrentMode().scoreMul * comboMultiplier;
+          scoreFloat += effSpeed * 10 * dt * 60 * scoreMul;
+          score = Math.floor(scoreFloat);
+          document.getElementById("score").textContent = score;
+          document.getElementById("coins").textContent = coins;
+          updateMissionUI();
+
+          camera.rotation.z += (0 - camera.rotation.z) * 0.18;
+          const targetFov = 65 + Math.min(10, (effSpeed - SI) * 14) + (hasBoost ? 5 : 0) + Math.max(0, comboMultiplier - 1) * 2;
+          camera.fov += (targetFov - camera.fov) * 0.08;
+          camera.updateProjectionMatrix();
+          updateSpeedVignette(effSpeed);
+        } else {
+          updateSpeedVignette(SI);
+          camera.rotation.z += (0 - camera.rotation.z) * 0.08;
+          camera.fov += (65 - camera.fov) * 0.08;
+          camera.updateProjectionMatrix();
+        }
+
+        camera.position.x += (player.position.x * 0.3 - camera.position.x) * 0.05;
+        normalizeCameraOrientation();
+        renderer.render(scene, camera);
+        } catch(e) { console.error('animate:', e); }
+      }
+
+      function normalizeCameraOrientation() {
+        if (!camera) return;
+        camera.up.set(0, 1, 0);
+        if (Math.abs(camera.rotation.x) > Math.PI / 2) {
+          camera.rotation.x = 0;
+        }
+        if (Math.abs(camera.rotation.y) > Math.PI * 1.5) {
+          camera.rotation.y = 0;
+        }
+        if (Math.abs(camera.rotation.z) > Math.PI / 2) {
+          camera.rotation.z = 0;
+        }
+      }
+
+      function onResize() {
+        if (!camera || !renderer) return;
+        normalizeCameraOrientation();
+        camera.aspect = innerWidth / innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(innerWidth, innerHeight);
+      }
+      setupCtrl();
+      loadShopState();
+      updateWalletLabels();
+      updateMissionUI();
+      updatePauseButton();
+      updateModeUI();
+      updateComboUI();
+      updateMilestoneUI();
+      showMainMenu();
+      scheduleWarmup();
+    </script>
+  </body>
+</html>
