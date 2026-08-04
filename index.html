@@ -1454,7 +1454,7 @@ const SHOP_ITEMS = [
       function updateDifficulty() {
         const prevLevel = difficultyLevel;
         const mode = getCurrentMode();
-        difficultyLevel = Math.min(6, Math.floor(score / 2000));
+        difficultyLevel = Math.min(6, Math.floor(score / 3500));
         maxRuntimeSpeed = Math.min(mode.id === "zen" ? 0.84 : 1.05, (SM + difficultyLevel * 0.04) * mode.speedMul);
         spawnGapMin = Math.max(
           7.2,
