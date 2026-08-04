@@ -2936,14 +2936,14 @@ const SHOP_ITEMS = [
           m = new THREE.Group();
           // Основной барьер — ЗЕЛЁНЫЙ (= "можно перепрыгнуть")
           const lowBody = new THREE.Mesh(
-            new THREE.BoxGeometry(1.8, 0.8, 0.6),
+            new THREE.BoxGeometry(1.8, 0.5, 0.6),
             new THREE.MeshPhongMaterial({
               color: 0x4caf50,
               emissive: 0x1b5e20,
               shininess: 60,
             }),
           );
-          lowBody.position.y = 0.4;
+          lowBody.position.y = 0.25;
           lowBody.castShadow = true;
           m.add(lowBody);
           // Белые горизонтальные полосы (как на дорожном барьере)
@@ -2955,7 +2955,7 @@ const SHOP_ITEMS = [
               new THREE.BoxGeometry(1.82, 0.08, 0.61),
               stripeMat,
             );
-            stripe.position.y = 0.2 + i * 0.4;
+            stripe.position.y = 0.14 + i * 0.24;
             m.add(stripe);
           }
           // 3 зелёные стрелки ↑ ВВЕРХ над препятствием (подсказка "прыгай")
@@ -2989,7 +2989,7 @@ const SHOP_ITEMS = [
             tipR.position.set(0.05, 0.08, 0);
             tipR.rotation.z = Math.PI / 4;
             arrowGroup.add(tipR);
-            arrowGroup.position.set(i * 0.5, 1.25, 0.3);
+            arrowGroup.position.set(i * 0.5, 0.95, 0.3);
             m.add(arrowGroup);
           }
           m.userData.t = "low";
@@ -3021,34 +3021,36 @@ const SHOP_ITEMS = [
             color: 0x000000,
           });
           const leftPost = new THREE.Mesh(
-            new THREE.BoxGeometry(0.16, 2.2, 0.16),
+            new THREE.BoxGeometry(0.16, 3.3, 0.16),
             postMat,
           );
-          leftPost.position.set(-0.72, 1.1, 0);
+          leftPost.position.set(-0.72, 1.65, 0);
           leftPost.castShadow = true;
           m.add(leftPost);
           const rightPost = new THREE.Mesh(
-            new THREE.BoxGeometry(0.16, 2.2, 0.16),
+            new THREE.BoxGeometry(0.16, 3.3, 0.16),
             postMat,
           );
-          rightPost.position.set(0.72, 1.1, 0);
+          rightPost.position.set(0.72, 1.65, 0);
           rightPost.castShadow = true;
           m.add(rightPost);
           // Главная балка — жёлтая
+          // Сплошная стена сверху: закрывает всё выше просвета,
+          // чтобы форма сама читалась как «пролезай снизу».
           const beam = new THREE.Mesh(
-            new THREE.BoxGeometry(1.75, 0.32, 0.5),
+            new THREE.BoxGeometry(1.75, 1.9, 0.5),
             beamMat,
           );
-          beam.position.set(0, 1.45, 0);
+          beam.position.set(0, 2.35, 0);
           beam.castShadow = true;
           m.add(beam);
           // Чёрные диагональные полоски на балке (стандартный знак опасности)
           for (let i = -3; i <= 3; i++) {
             const stripe = new THREE.Mesh(
-              new THREE.BoxGeometry(0.12, 0.34, 0.51),
+              new THREE.BoxGeometry(0.12, 0.44, 0.51),
               stripeMat,
             );
-            stripe.position.set(i * 0.22, 1.45, 0);
+            stripe.position.set(i * 0.22, 1.58, 0);
             stripe.rotation.z = Math.PI / 6;
             m.add(stripe);
           }
@@ -3083,7 +3085,7 @@ const SHOP_ITEMS = [
             tipR.position.set(0.05, -0.08, 0);
             tipR.rotation.z = -Math.PI / 4;
             arrowGroup.add(tipR);
-            arrowGroup.position.set(i * 0.5, 1.05, 0.3);
+            arrowGroup.position.set(i * 0.5, 0.62, 0.36);
             m.add(arrowGroup);
           }
           m.userData.t = "duck";
