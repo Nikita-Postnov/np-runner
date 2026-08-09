@@ -887,6 +887,7 @@ const SHOP_ITEMS = [
         daily: "npr2_daily_reward",
         modeRecords: "npr2_mode_records",
         selectedMode: "npr2_selected_mode",
+        music: "npr2_music_on",
       };
       const UPGRADE_DEFS = [
         {
@@ -1373,6 +1374,67 @@ const SHOP_ITEMS = [
         return audioCtx;
       }
 
+      // ═══ Фоновая музыка (WebAudio, без файлов) ═══
+      let musicOn = localStorage.getItem("npr2_music_on") !== "0";
+      let musicGain = null, musicTimer = null, musicStep = 0;
+      // Минорная пентатоника: аркадно и не приедается на длинной петле.
+      const MUSIC_BASS = [55.00, 55.00, 73.42, 65.41];           // A1 A1 D2 C2
+      const MUSIC_LEAD = [220.00, 261.63, 329.63, 261.63,
+                          220.00, 196.00, 246.94, 196.00];       // A3 C4 E4 C4...
+      function musicNote(freq, dur, type, vol, when) {
+        const ctx = ensureAudio();
+        if (!ctx || !musicGain) return;
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = type;
+        o.frequency.value = freq;
+        g.gain.setValueAtTime(0.0001, when);
+        g.gain.exponentialRampToValueAtTime(vol, when + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+        o.connect(g); g.connect(musicGain);
+        o.start(when); o.stop(when + dur + 0.02);
+      }
+      function musicTick() {
+        const ctx = ensureAudio();
+        if (!ctx || !musicOn) return;
+        const t = ctx.currentTime + 0.05;
+        // Темп растёт со сложностью: 300мс → ~200мс на шаг.
+        const stepMs = Math.max(200, 300 - difficultyLevel * 16);
+        const beat = musicStep % 8;
+        if (beat % 2 === 0) {
+          musicNote(MUSIC_BASS[(musicStep >> 1) % 4], 0.22, "triangle", 0.05, t);
+        }
+        musicNote(MUSIC_LEAD[beat], 0.13, "square", 0.022, t);
+        if (beat === 0 || beat === 4) {
+          musicNote(110, 0.06, "sine", 0.035, t);   // акцент доли
+        }
+        musicStep++;
+        musicTimer = setTimeout(musicTick, stepMs);
+      }
+      function startMusic() {
+        const ctx = ensureAudio();
+        if (!ctx || !musicOn || musicTimer) return;
+        if (ctx.state === "suspended") ctx.resume();
+        if (!musicGain) {
+          musicGain = ctx.createGain();
+          musicGain.gain.value = 0.9;
+          musicGain.connect(ctx.destination);
+        }
+        musicStep = 0;
+        musicTick();
+      }
+      function stopMusic() {
+        if (musicTimer) { clearTimeout(musicTimer); musicTimer = null; }
+      }
+      function toggleMusic() {
+        musicOn = !musicOn;
+        localStorage.setItem("npr2_music_on", musicOn ? "1" : "0");
+        if (musicOn) startMusic(); else stopMusic();
+        const b = document.getElementById("musicBtn");
+        if (b) b.textContent = musicOn ? "\u266a" : "\u266a\u0338";
+        return musicOn;
+      }
+      window.toggleMusic = toggleMusic;
       function unlockAudio() {
         const ctx = ensureAudio();
         if (!ctx) return;
@@ -2240,6 +2302,7 @@ const SHOP_ITEMS = [
       }
 
       function pauseGame() {
+        stopMusic();
         if (gameState !== "playing") return;
         running = false;
         gameState = "paused";
@@ -3790,6 +3853,7 @@ const SHOP_ITEMS = [
 
 
       function startGame() {
+        startMusic();
         const mode = getCurrentMode();
         unlockAudio();
         playSound("start");
@@ -3915,6 +3979,7 @@ const SHOP_ITEMS = [
       }
 
       function endGame() {
+        stopMusic();
         running = false;
 
         if (score > best) {
