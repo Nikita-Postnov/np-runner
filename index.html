@@ -606,10 +606,12 @@
         background: #000 !important;
       }
       body.event-night canvas {
-        filter: brightness(0.35);
+        /* Было 0.35 — препятствия сливались с фоном и паттерн
+           становился нечитаемым, а не просто «тёмным». */
+        filter: brightness(0.62);
       }
       body.event-night #speed-vignette {
-        background: radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,0.75) 75%) !important;
+        background: radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,0.55) 80%) !important;
       }
       body.event-fog #speed-vignette {
         opacity: 0.4;
@@ -2186,8 +2188,53 @@ const SHOP_ITEMS = [
         banner._timer = setTimeout(() => banner.classList.remove("show"), duration * 1000);
       }
 
+      let _laneGuide = null;
       function updateLaneGuide(pattern = null) {
-        return;
+        // Маркер на дороге: где проход и что делать. Раньше здесь стоял
+        // голый return — подсказки не было вовсе, и в тёмных событиях
+        // (night гасит сцену до 0.35) паттерн читался слишком поздно.
+        try {
+          if (!_laneGuide) {
+            const g = new THREE.Group();
+            const plate = new THREE.Mesh(
+              new THREE.PlaneGeometry(1.7, 3.2),
+              new THREE.MeshBasicMaterial({
+                color: 0x00e5ff, transparent: true, opacity: 0.16,
+                depthWrite: false,
+              }),
+            );
+            plate.rotation.x = -Math.PI / 2;
+            plate.position.y = 0.02;
+            g.add(plate);
+            const bar = new THREE.Mesh(
+              new THREE.PlaneGeometry(1.7, 0.16),
+              new THREE.MeshBasicMaterial({
+                color: 0x00e5ff, transparent: true, opacity: 0.75,
+                depthWrite: false,
+              }),
+            );
+            bar.rotation.x = -Math.PI / 2;
+            bar.position.set(0, 0.03, -1.5);
+            bar.name = "guideBar";
+            g.add(bar);
+            g.visible = false;
+            scene.add(g);
+            _laneGuide = g;
+          }
+          if (!pattern || pattern.safeLane == null) {
+            _laneGuide.visible = false;
+            return;
+          }
+          _laneGuide.visible = true;
+          _laneGuide.position.set(LANES[pattern.safeLane], 0, pattern.z);
+          // Цвет = требуемое действие: синий — просто беги,
+          // зелёный — прыжок, жёлтый — подкат.
+          const act = pattern.safeAction;
+          const col = act === "jump" ? 0x4caf50 : act === "slide" ? 0xffeb3b : 0x00e5ff;
+          _laneGuide.children.forEach((c) => {
+            if (c.material) c.material.color.setHex(col);
+          });
+        } catch (e) {}
       }
 
       function getShieldDuration() {
