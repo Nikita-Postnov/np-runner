@@ -4234,14 +4234,18 @@ const SHOP_ITEMS = [
 
           if (sliding) {
             sT -= dt;
-            player.scale.y = 0.4;
+            // Плавно уходим в подкат, а не сплющиваемся за один кадр.
+            player.scale.y += (0.4 - player.scale.y) * 0.35;
+            // Сжатие по Y оставляло центр на месте — модель выглядела
+            // раздавленной. Прижимаем к земле и наклоняем вперёд.
             player.position.y = 0;
+            player.rotation.x += (-0.55 - player.rotation.x) * 0.3;
             if (sT <= 0) {
-              sliding = false;
-              player.scale.y = 1;
+              sliding = false;   // scale и наклон вернёт плавный блок ниже
             }
           } else if (!jumping) {
             player.scale.y += (1 - player.scale.y) * 0.2;
+            player.rotation.x += (0 - player.rotation.x) * 0.25;
           }
 
           runPhase += dt * (8 + effSpeed * 14);
