@@ -3209,7 +3209,8 @@ const SHOP_ITEMS = [
           upTipR.position.set(0.05, 0.08, 0);
           upTipR.rotation.z = Math.PI / 4;
           arrowUp.add(upTipR);
-          arrowUp.position.set(-1.05, 2.3, 0.3);
+          arrowUp.name = "laserArrowUp";
+          arrowUp.position.set(-1.05, 1.6, 0.35);
           m.add(arrowUp);
           // Стрелка ↓ ВНИЗ (на правом столбе сверху, симметрично)
           const arrowDown = new THREE.Group();
@@ -3224,7 +3225,8 @@ const SHOP_ITEMS = [
           dnTipR.position.set(0.05, -0.08, 0);
           dnTipR.rotation.z = -Math.PI / 4;
           arrowDown.add(dnTipR);
-          arrowDown.position.set(1.05, 2.3, 0.3);
+          arrowDown.name = "laserArrowDown";
+          arrowDown.position.set(1.05, 1.6, 0.35);
           m.add(arrowDown);
           m.userData.t = "laser";
           m.userData.laserPhase = Math.random() * Math.PI * 2;
@@ -4279,6 +4281,23 @@ const SHOP_ITEMS = [
             if (o.userData.t === "spinning") {
               o.rotation.z += dt * 4.5;
               o.rotation.y += dt * 1.5;
+            }
+            // Лазер: двигаем ВИЗУАЛЬНЫЙ луч по той же формуле, что и
+            // коллизия, иначе картинка врёт. И показываем ОДНУ стрелку —
+            // ту, что соответствует текущей высоте луча.
+            if (o.userData.t === "laser") {
+              o.userData.laserPhase = (o.userData.laserPhase || 0) + dt * 1.6;
+              const lY = 0.5 + Math.sin(o.userData.laserPhase) * 0.8;
+              const bm = o.getObjectByName("laserBeam");
+              const gl = o.getObjectByName("laserGlow");
+              if (bm) bm.position.y = lY;
+              if (gl) gl.position.y = lY;
+              // Луч низко — перепрыгнуть, высоко — подкатиться.
+              const needJump = lY < 0.75;
+              const au = o.getObjectByName("laserArrowUp");
+              const ad = o.getObjectByName("laserArrowDown");
+              if (au) au.visible = needJump;
+              if (ad) ad.visible = !needJump;
             }
             // Pillar — статичный, анимация не нужна
           });
