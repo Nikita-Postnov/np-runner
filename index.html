@@ -3314,7 +3314,28 @@ const SHOP_ITEMS = [
       }
 
       // ═══ Spawn Power-up ═══
+      // Препятствия, сквозь которые буст на высоте 1.5 не взять.
+      // "low" не мешает: барьер 0.5 высотой, буст берётся в прыжке.
+      const _PW_BLOCKING = ["duck", "train", "spinning", "pillar",
+                            "laser", "gateBlocked"];
+      function _powerupSpotFree(x, z) {
+        for (const o of obs) {
+          if (Math.abs(o.position.x - x) > 0.9) continue;      // другая полоса
+          if (Math.abs(o.position.z - z) > 2.2) continue;      // далеко по Z
+          if (_PW_BLOCKING.indexOf(o.userData.t) >= 0) return false;
+        }
+        return true;
+      }
       function spawnPowerup(x, z) {
+        // Сдвигаем буст вперёд, пока он не выйдет из препятствия.
+        // Если за 4 попытки места не нашлось — пропускаем спавн, чтобы
+        // не создавать заведомо недоступный бонус.
+        let tries = 0;
+        while (!_powerupSpotFree(x, z) && tries < 4) {
+          z += 3.5;
+          tries++;
+        }
+        if (!_powerupSpotFree(x, z)) return null;
         const types = ["shield", "magnet", "boost"];
         const type = types[Math.floor(Math.random() * types.length)];
         const colors = { shield: C.shield, magnet: C.magnet, boost: C.boost };
