@@ -1616,7 +1616,10 @@ const SHOP_ITEMS = [
         if (playerLane < 2) nearby.push(playerLane + 1);
         // Фильтруем только достижимые полосы
         const reachableNearby = nearby.filter(isReachable);
-        const useNearby = reachableNearby.length > 0 ? reachableNearby : nearby;
+        // Раньше здесь брались ЛЮБЫЕ полосы, если достижимых нет, —
+        // проход вставал туда, куда не успеть. Полоса игрока достижима
+        // всегда (перестраиваться не нужно).
+        const useNearby = reachableNearby.length > 0 ? reachableNearby : [playerLane];
         // Чем выше сложность, тем чаще проход рядом
         const nearbyChance = Math.min(0.85, 0.5 + difficultyLevel * 0.07);
         if (Math.random() < nearbyChance) {
@@ -1629,7 +1632,7 @@ const SHOP_ITEMS = [
         // Иногда — любая достижимая полоса
         const allLanes = [0, 1, 2].filter(l => l !== lastSpawnLane);
         const reachableAll = allLanes.filter(isReachable);
-        const useAll = reachableAll.length > 0 ? reachableAll : allLanes;
+        const useAll = reachableAll.length > 0 ? reachableAll : [playerLane];
         return useAll[Math.floor(Math.random() * useAll.length)];
       }
 
@@ -3383,9 +3386,14 @@ const SHOP_ITEMS = [
         if (getCurrentMode().id === "zen") secondWaveChance -= 0.08;
 
         if (Math.random() < Math.max(0, secondWaveChance)) {
-          const altLanes = [0, 1, 2].filter((lane) => lane !== first.safeLane);
-          const secondSafeLane = altLanes[Math.floor(Math.random() * altLanes.length)];
-          createPattern(z + 7, secondSafeLane);
+          // Отступ считаем в КАДРАХ: 7 мировых единиц на разгоне — это
+          // ~8 кадров, а на приземление и новый прыжок нужно ~44.
+          const _waveGap = Math.max(7, 46 * Math.max(speed, 0.01));
+          // Полосу второй волны тоже проверяем на достижимость, иначе
+          // она гарантированно требовала смены полосы без запаса времени.
+          const _secondZ = z + _waveGap;
+          const secondSafeLane = chooseSpawnLane(_secondZ);
+          createPattern(_secondZ, secondSafeLane);
         }
 
         updateLaneGuide(upcomingPatterns.find((p) => p.z === z) || null);
