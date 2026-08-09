@@ -3434,14 +3434,15 @@ const SHOP_ITEMS = [
         if (getCurrentMode().id === "zen") secondWaveChance -= 0.08;
 
         if (Math.random() < Math.max(0, secondWaveChance)) {
-          // Отступ считаем в КАДРАХ: 7 мировых единиц на разгоне — это
-          // ~8 кадров, а на приземление и новый прыжок нужно ~44.
-          const _waveGap = Math.max(7, 46 * Math.max(speed, 0.01));
-          // Полосу второй волны тоже проверяем на достижимость, иначе
-          // она гарантированно требовала смены полосы без запаса времени.
-          const _secondZ = z + _waveGap;
-          const secondSafeLane = chooseSpawnLane(_secondZ);
-          createPattern(_secondZ, secondSafeLane);
+          // Вторая волна должна уместиться ДО следующего паттерна:
+          // тот ставится через ~44*speed, поэтому берём 60% интервала.
+          const _sp = Math.max(speed, 0.01);
+          const _room = Math.max(spawnGapMin, 44 * _sp) * 0.62;
+          // Полоса ТА ЖЕ, что у первой волны — это главное: даже при
+          // наложении со следующим паттерном сквозной проход остаётся,
+          // перестраиваться не нужно. Раньше волна брала ДРУГУЮ полосу
+          // и в сумме перекрывались все три.
+          createPattern(z + _room, first.safeLane);
         }
 
         updateLaneGuide(upcomingPatterns.find((p) => p.z === z) || null);
