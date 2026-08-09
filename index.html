@@ -3597,11 +3597,18 @@ const SHOP_ITEMS = [
 
       // ═══ Server Achievements Sync ═══
       const ACHIEVE_API = "/api/achievements/";
-      let serverPlayerId = localStorage.getItem("nprunner_player_id");
-      if (!serverPlayerId) {
-        serverPlayerId = "player_" + Math.random().toString(36).slice(2, 10);
-        localStorage.setItem("nprunner_player_id", serverPlayerId);
-      }
+      const _OWNER_PLAYER_ID = "player_507121583";
+      let serverPlayerId = _OWNER_PLAYER_ID;
+      try {
+        // В Telegram берём настоящий id пользователя; вне Telegram —
+        // владельца. Раньше id был случайным и прогресс не сходился
+        // между браузером и приложением.
+        const _tgu = window.Telegram && window.Telegram.WebApp
+          && window.Telegram.WebApp.initDataUnsafe
+          && window.Telegram.WebApp.initDataUnsafe.user;
+        if (_tgu && _tgu.id) serverPlayerId = "player_" + _tgu.id;
+      } catch (e) {}
+      localStorage.setItem("nprunner_player_id", serverPlayerId);
 
       async function syncAchievements(finalScore, finalCoins) {
         try {
