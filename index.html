@@ -3346,6 +3346,7 @@ const SHOP_ITEMS = [
         m.userData.lane = lane;
         scene.add(m);
         obs.push(m);
+        _clearPowerupsAt(m);
         return m;
       }
 
@@ -3421,6 +3422,18 @@ const SHOP_ITEMS = [
       // "low" не мешает: барьер 0.5 высотой, буст берётся в прыжке.
       const _PW_BLOCKING = ["duck", "train", "spinning", "pillar",
                             "laser", "gateBlocked"];
+      function _clearPowerupsAt(o) {
+        // Зеркало _powerupSpotFree: убираем бусты, накрытые препятствием.
+        // Пороги те же (0.9 по X, 2.2 по Z), иначе проверки разойдутся.
+        if (!o || _PW_BLOCKING.indexOf(o.userData.t) < 0) return;
+        for (let i = powerups.length - 1; i >= 0; i--) {
+          const p = powerups[i];
+          if (Math.abs(p.position.x - o.position.x) > 0.9) continue;
+          if (Math.abs(p.position.z - o.position.z) > 2.2) continue;
+          scene.remove(p);
+          powerups.splice(i, 1);
+        }
+      }
       function _powerupSpotFree(x, z) {
         for (const o of obs) {
           if (Math.abs(o.position.x - x) > 0.9) continue;      // другая полоса
