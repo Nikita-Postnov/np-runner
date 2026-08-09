@@ -4405,7 +4405,7 @@ const SHOP_ITEMS = [
             player.scale.y += (1 - player.scale.y) * 0.25;
             // Корпус почти горизонтально и низко над землёй.
             player.position.y += (0.12 - player.position.y) * 0.35;
-            player.rotation.x += (-1.15 - player.rotation.x) * 0.28;
+            player.rotation.x += (1.15 - player.rotation.x) * 0.28;
             if (sT <= 0) {
               sliding = false;   // scale и наклон вернёт плавный блок ниже
             }
@@ -4442,8 +4442,8 @@ const SHOP_ITEMS = [
           }
 
           // При подкате беговой цикл останавливаем: ноги вперёд, руки назад.
-          const _legT = sliding ? 1.25 : null;
-          const _armT = sliding ? -0.9 : null;
+          const _legT = sliding ? -1.25 : null;
+          const _armT = sliding ? 0.9 : null;
           player.children.forEach((c) => {
             if (c.userData && c.userData.part === "legL") {
               const t = _legT !== null ? _legT : limbSwing * 0.95;
