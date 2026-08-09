@@ -733,11 +733,59 @@
         <button id="pbtn">ИГРАТЬ</button>
         <button id="modeBtn" class="sec-btn">РЕЖИМ: КЛАССИКА</button>
         <button id="shopBtn" class="sec-btn">МАГАЗИН</button>
+        <button id="helpBtn" class="sec-btn">КАК ИГРАТЬ</button>
         <button id="dailyBtn" class="sec-btn">ЕЖЕДНЕВНАЯ НАГРАДА</button>
         <button id="exitBtn" class="sec-btn">ВЫХОД</button>
         <button id="menuBtn" class="sec-btn" style="display: none">
           ВЕРНУТЬСЯ В ГЛАВНОЕ МЕНЮ
         </button>
+      </div>
+      <div id="help-panel" style="display:none;position:fixed;inset:0;z-index:400;
+        background:rgba(6,10,18,0.94);backdrop-filter:blur(8px);overflow-y:auto;padding:18px;">
+        <div style="max-width:520px;margin:0 auto;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+            <div style="font-size:20px;font-weight:700;color:#00e5ff;">Как играть</div>
+            <button id="helpClose" class="sec-btn" style="width:auto;padding:6px 14px;">Закрыть</button>
+          </div>
+          <div style="font-size:13px;line-height:1.5;color:#cfd8e3;">
+            <div style="margin-bottom:14px;">
+              <div style="color:#fff;font-weight:600;margin-bottom:6px;">Управление</div>
+              Свайп вверх или ↑ — прыжок. Свайп вниз или ↓ — подкат.
+              Свайпы влево/вправо или ←/→ — смена полосы.
+            </div>
+            <div style="color:#fff;font-weight:600;margin:14px 0 6px;">Препятствия</div>
+            <div style="display:flex;gap:8px;align-items:flex-start;margin-bottom:8px;">
+              <span style="flex:0 0 14px;height:14px;border-radius:3px;background:#4caf50;margin-top:2px;"></span>
+              <div><b style="color:#4caf50;">Зелёный низкий барьер</b> — перепрыгнуть.</div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:flex-start;margin-bottom:8px;">
+              <span style="flex:0 0 14px;height:14px;border-radius:3px;background:#ffeb3b;margin-top:2px;"></span>
+              <div><b style="color:#ffeb3b;">Жёлтая стена сверху</b> — подкатиться под просвет у земли.</div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:flex-start;margin-bottom:8px;">
+              <span style="flex:0 0 14px;height:14px;border-radius:3px;background:#e05252;margin-top:2px;"></span>
+              <div><b style="color:#e05252;">Красные стены, поезд, вертушка, столб</b> — объехать по другой полосе.</div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:flex-start;margin-bottom:8px;">
+              <span style="flex:0 0 14px;height:14px;border-radius:3px;background:#ff2d55;margin-top:2px;"></span>
+              <div><b style="color:#ff2d55;">Лазер</b> — луч ходит вверх-вниз. Низко — прыгать, высоко — подкатиться.
+              Рядом горит стрелка с нужным действием.</div>
+            </div>
+            <div style="color:#fff;font-weight:600;margin:14px 0 6px;">Подсветка полосы</div>
+            Перед препятствиями на дороге загорается плита в проходимой полосе:
+            <span style="color:#00e5ff;">синяя</span> — просто беги,
+            <span style="color:#4caf50;">зелёная</span> — прыжок,
+            <span style="color:#ffeb3b;">жёлтая</span> — подкат.
+            <div style="color:#fff;font-weight:600;margin:14px 0 6px;">Бонусы</div>
+            <b>Щит</b> — гасит одно столкновение. <b>Магнит</b> — притягивает монеты.
+            <b>Ускорение</b> — больше очков, но выше скорость.
+            Щит и магнит суммируются по времени, если подобрать несколько.
+            <div style="color:#fff;font-weight:600;margin:14px 0 6px;">Прочее</div>
+            Сложность растёт с очками. Монеты тратятся в магазине на скины,
+            улучшения и расходники. Расходник «воскрешение» спасает один раз
+            за забег (кроме хардкора и режима без бустов).
+          </div>
+        </div>
       </div>
       <div id="shop-panel">
         <div id="shop-top">
@@ -3752,6 +3800,19 @@ const SHOP_ITEMS = [
           { passive: false },
         );
 
+        (function () {
+          const hb = document.getElementById("helpBtn");
+          const hp = document.getElementById("help-panel");
+          const hc = document.getElementById("helpClose");
+          if (hb && hp) hb.addEventListener("click", () => {
+            try { playSound("button"); } catch (e) {}
+            hp.style.display = "block";
+          });
+          if (hc && hp) hc.addEventListener("click", () => {
+            try { playSound("button"); } catch (e) {}
+            hp.style.display = "none";
+          });
+        })();
         document.getElementById("menuBtn").addEventListener("click", () => {
           playSound("button");
           showMainMenu();
