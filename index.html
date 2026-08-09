@@ -780,6 +780,7 @@
             <b>Щит</b> — гасит одно столкновение. <b>Магнит</b> — притягивает монеты.
             <b>Ускорение</b> — больше очков, но выше скорость.
             Щит и магнит суммируются по времени, если подобрать несколько.
+            <div id="help-death-top" style="margin:14px 0 0;color:#ff9e80;"></div>
             <div style="color:#fff;font-weight:600;margin:14px 0 6px;">Прочее</div>
             Сложность растёт с очками. Монеты тратятся в магазине на скины,
             улучшения и расходники. Расходник «воскрешение» спасает один раз
@@ -3665,6 +3666,34 @@ const SHOP_ITEMS = [
       }
 
       // ═══ Death Animation ═══
+      let _lastDeath = null;
+      let _deathStats = {};
+      try {
+        _deathStats = JSON.parse(localStorage.getItem("npr2_death_stats") || "{}") || {};
+      } catch (e) { _deathStats = {}; }
+      const _OBS_NAMES = {
+        low: "зелёный барьер", duck: "жёлтая стена", tall: "стена",
+        train: "поезд", spinning: "вертушка", pillar: "столб",
+        laser: "лазер", gateBlocked: "ворота",
+      };
+      const _ACT_NAMES = { jump: "прыжок", slide: "подкат", open: "проход был свободен" };
+      function _deathText() {
+        if (!_lastDeath) return "";
+        const what = _OBS_NAMES[_lastDeath.type] || _lastDeath.type;
+        if (!_lastDeath.sameLane) return "Столкновение: " + what + " — нужно было объехать";
+        const act = _ACT_NAMES[_lastDeath.action];
+        if (_lastDeath.action === "jump" || _lastDeath.action === "slide") {
+          return "Столкновение: " + what + " — нужен был " + act;
+        }
+        return "Столкновение: " + what;
+      }
+      function _deathTop() {
+        let top = null, n = 0;
+        for (const k in _deathStats) {
+          if (_deathStats[k] > n) { n = _deathStats[k]; top = k; }
+        }
+        return top && n >= 3 ? (_OBS_NAMES[top] || top) : null;
+      }
       function startDeath() {
         playSound("hit");
         flashFX(0.3, "rgba(255,90,90,.22)");
@@ -3818,6 +3847,11 @@ const SHOP_ITEMS = [
           const hc = document.getElementById("helpClose");
           if (hb && hp) hb.addEventListener("click", () => {
             try { playSound("button"); } catch (e) {}
+            try {
+              const dt = document.getElementById("help-death-top");
+              const top = _deathTop();
+              if (dt) dt.textContent = top ? ("Чаще всего тебя убивает: " + top) : "";
+            } catch (e) {}
             hp.style.display = "block";
           });
           if (hc && hp) hc.addEventListener("click", () => {
@@ -3982,7 +4016,9 @@ const SHOP_ITEMS = [
         gameState = "gameover";
 
         document.getElementById("title").textContent = "GAME OVER";
-        document.getElementById("subtitle").textContent = `Режим: ${getCurrentMode().label}`;
+        const _dt = _deathText();
+        document.getElementById("subtitle").textContent =
+          _dt ? `Режим: ${getCurrentMode().label} · ${_dt}` : `Режим: ${getCurrentMode().label}`;
 
         document.getElementById("fs").style.display = "block";
         document.getElementById("fsv").textContent = score;
@@ -4249,6 +4285,20 @@ const SHOP_ITEMS = [
                 resetCombo("воскрешение");
                 return false;
               }
+              // Запоминаем причину смерти: что за препятствие и какое
+              // действие требовалось. Нужно для разбора на Game Over.
+              try {
+                const _p = upcomingPatterns.find(
+                  (p) => Math.abs(p.z - o.position.z) < 4);
+                _lastDeath = {
+                  type: o.userData.t || "?",
+                  action: _p ? _p.safeAction : null,
+                  lane: o.userData.lane,
+                  sameLane: o.userData.lane === playerLane,
+                };
+                _deathStats[_lastDeath.type] = (_deathStats[_lastDeath.type] || 0) + 1;
+                localStorage.setItem("npr2_death_stats", JSON.stringify(_deathStats));
+              } catch (e) {}
               return true;
             }
           }
