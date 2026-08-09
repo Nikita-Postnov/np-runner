@@ -2431,6 +2431,18 @@ const SHOP_ITEMS = [
         if (inputBufferTimer <= 0) clearBufferedAction();
       }
 
+      // Вкладка ушла из виду / окно потеряло фокус — ставим паузу.
+      // Возобновление ТОЛЬКО вручную: автостарт вслепую так же обиден,
+      // как смерть в свёрнутой вкладке.
+      function _autoPause() {
+        try {
+          if (typeof gameState !== 'undefined' && gameState === 'playing') pauseGame();
+        } catch (e) {}
+      }
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden) _autoPause();
+      });
+      window.addEventListener('blur', _autoPause);
       function pauseGame() {
         stopMusic();
         if (gameState !== "playing") return;
