@@ -4365,7 +4365,8 @@ const SHOP_ITEMS = [
             player.scale.y += (1 - player.scale.y) * 0.18;
             player.scale.z += (1 - player.scale.z) * 0.18;
           } else if (sliding) {
-            player.rotation.x += (0.22 - player.rotation.x) * 0.18;
+            // rotation.x и position.y ведёт блок подката выше — здесь их
+            // трогать нельзя, иначе наклон дёргается между -0.55 и +0.22.
             player.rotation.z += (0 - player.rotation.z) * 0.18;
             player.scale.x += (1.08 - player.scale.x) * 0.18;
             player.scale.z += (1.05 - player.scale.z) * 0.18;
