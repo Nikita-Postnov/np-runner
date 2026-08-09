@@ -1755,6 +1755,68 @@ const SHOP_ITEMS = [
         ensureMission();
       }
 
+      const NPR_STATE_API = "/api/nprunner/state/";
+      let _syncTimer = null;
+      function _collectState() {
+        return {
+          best: best,
+          wallet: walletCoins,
+          owned: ownedShopItems,
+          selected: selectedSkin,
+          upgrades: shopUpgrades,
+          consumables: consumables,
+          achievements: achievements,
+          modeRecords: modeRecords,
+          selectedMode: selectedMode,
+        };
+      }
+      function _applyState(st) {
+        if (!st || typeof st !== "object") return;
+        // Берём максимум/объединение — то же правило, что на сервере.
+        if (typeof st.best === "number") best = Math.max(best || 0, st.best);
+        if (typeof st.wallet === "number") walletCoins = Math.max(walletCoins || 0, st.wallet);
+        if (st.owned) ownedShopItems = Object.assign({}, st.owned, ownedShopItems);
+        for (const key of ["upgrades", "consumables"]) {
+          const src = st[key] || {};
+          const dst = key === "upgrades" ? shopUpgrades : consumables;
+          for (const k in src) dst[k] = Math.max(dst[k] || 0, src[k] || 0);
+        }
+        if (st.achievements) {
+          for (const k in st.achievements) if (st.achievements[k]) achievements[k] = true;
+        }
+        if (st.modeRecords) {
+          for (const k in st.modeRecords) {
+            modeRecords[k] = Math.max(modeRecords[k] || 0, st.modeRecords[k] || 0);
+          }
+        }
+      }
+      async function pullState() {
+        try {
+          const r = await fetch(NPR_STATE_API + serverPlayerId);
+          const st = await r.json();
+          _applyState(st);
+          saveShopState();
+          try { updateWalletLabels(); } catch (e) {}
+        } catch (e) { console.warn("state pull fail:", e); }
+      }
+      function pushState() {
+        // Дебаунс: saveShopState зовётся часто, сеть не молотим.
+        clearTimeout(_syncTimer);
+        _syncTimer = setTimeout(function () {
+          try {
+            fetch(NPR_STATE_API + serverPlayerId, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(_collectState()),
+            }).catch(function () {});
+          } catch (e) {}
+        }, 1200);
+      }
+      // Тянем состояние с сервера после загрузки страницы.
+      // serverPlayerId объявлен ниже по файлу, поэтому только по load.
+      window.addEventListener("load", function () {
+        setTimeout(function () { try { pullState(); } catch (e) {} }, 600);
+      });
       function saveShopState() {
         localStorage.setItem(STORAGE.best, String(best));
         localStorage.setItem(STORAGE.wallet, String(walletCoins));
@@ -1768,6 +1830,7 @@ const SHOP_ITEMS = [
         localStorage.setItem(STORAGE.daily, JSON.stringify(dailyReward));
         localStorage.setItem(STORAGE.modeRecords, JSON.stringify(modeRecords));
         localStorage.setItem(STORAGE.selectedMode, selectedMode);
+        pushState();
       }
 
       function updateWalletLabels() {
