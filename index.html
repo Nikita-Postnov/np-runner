@@ -4038,12 +4038,16 @@ const SHOP_ITEMS = [
             const t = p.userData.type;
             if (t === "shield") {
               hasShield = true;
-              shieldTimer = getShieldDuration();
+              // Суммируем: подобранный щит ПРОДЛЕВАЕТ действие, а не
+              // обнуляет отсчёт. Потолок — 3 базовые длительности.
+              shieldTimer = Math.min(shieldTimer + getShieldDuration(),
+                                     getShieldDuration() * 3);
               const sb = player.getObjectByName("shield");
               if (sb) sb.material.opacity = 0.3;
             } else if (t === "magnet") {
               hasMagnet = true;
-              magnetTimer = getMagnetDuration();
+              magnetTimer = Math.min(magnetTimer + getMagnetDuration(),
+                                     getMagnetDuration() * 3);
             } else if (t === "boost") {
               hasBoost = true;
               boostTimer = getBoostDuration();
