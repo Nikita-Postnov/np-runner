@@ -1503,6 +1503,10 @@ const SHOP_ITEMS = [
         // Время игрока на смену 1 полосы: ~17 кадров (экспоненциальное сглаживание 0.18)
         // Добавим запас 25% чтобы игрок успевал с комфортом
         const FRAMES_PER_LANE = 22;
+        // Полный прыжок = 37 кадров (jV 0.28, гравитация 0.015), подкат ≈36.
+        // Без этого запаса спавнер ставил препятствие так, что игрок успевал
+        // только перестроиться, но не среагировать действием.
+        const ACTION_FRAMES = 37;
         // Проверка достижимости: возвращает true если игрок успеет перестроиться
         function isReachable(targetLane) {
           if (spawnZ === null) return true; // без z-параметра не проверяем
@@ -1510,7 +1514,7 @@ const SHOP_ITEMS = [
           // Скорость — это сколько единиц мир движется за кадр
           const framesUntilHit = Math.abs(distance) / Math.max(speed, 0.01);
           const lanesDiff = Math.abs(targetLane - playerLane);
-          return framesUntilHit > lanesDiff * FRAMES_PER_LANE;
+          return framesUntilHit > lanesDiff * FRAMES_PER_LANE + ACTION_FRAMES;
         }
         // На высокой скорости — проход рядом с игроком (±1 полоса)
         const nearby = [playerLane];
@@ -4311,7 +4315,12 @@ const SHOP_ITEMS = [
           nOZ -= mz;
           if (nOZ <= SD) {
             spawnObs(SD + 20);
-            nOZ = SD + spawnGapMin + Math.random() * spawnGapVar;
+            // Пол по кадрам: между препятствиями должно пройти не меньше
+            // времени, чем нужно на приземление и новый прыжок (~44 кадра
+            // с запасом). На разгоне spawnGapMin в мировых единицах этого
+            // уже не гарантировал.
+            const _minGap = 44 * Math.max(speed, 0.01);
+            nOZ = SD + Math.max(spawnGapMin, _minGap) + Math.random() * spawnGapVar;
           }
 
           obs = obs.filter((o) => {
