@@ -2115,12 +2115,31 @@ const SHOP_ITEMS = [
         }
       }
       function generateMission(excludeId = null) {
-        const pool = MISSION_POOL.filter((m) => m.id !== excludeId);
+        let pool = MISSION_POOL.filter((m) => m.id !== excludeId);
+        // Отсекаем невыполнимое в текущем режиме: без бустов задача
+        // «подбери N power-up» никогда не закроется.
+        pool = pool.filter((m) => _missionPossible(m));
+        // Если после фильтра пусто — берём хоть что-то, но без excludeId.
+        if (!pool.length) {
+          pool = MISSION_POOL.filter((m) => _missionPossible(m));
+        }
+        if (!pool.length) pool = MISSION_POOL.slice();
         const base = pool[Math.floor(Math.random() * pool.length)];
         return { ...base, completed: false };
       }
 
+      function _missionPossible(m) {
+        if (!m) return false;
+        // powerupsRun требует бустов — в режимах без них невыполнима.
+        if (m.type === "powerupsRun" && !shouldSpawnPowerups()) return false;
+        return true;
+      }
       function ensureMission() {
+        // Режим мог смениться — тогда старая миссия зависает невыполнимой.
+        if (activeMission && activeMission.id && !_missionPossible(activeMission)) {
+          activeMission = generateMission(activeMission.id);
+          try { saveShopState(); } catch (e) {}
+        }
         if (!activeMission || !activeMission.id) {
           activeMission = generateMission();
         }
