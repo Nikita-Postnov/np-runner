@@ -3569,7 +3569,8 @@ const SHOP_ITEMS = [
           createPattern(z + _room, first.safeLane);
         }
 
-        updateLaneGuide(upcomingPatterns.find((p) => p.z === z) || null);
+        // Подсветку ведёт кадровый цикл updateIncomingPatterns —
+        // здесь вызов давал ложный null (z уже сдвинут) и моргание.
       }
 
       // ═══ Spawn Coin ═══
