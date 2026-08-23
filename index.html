@@ -2599,7 +2599,7 @@ const SHOP_ITEMS = [
       }
 
 
-      function createPattern(z, forcedSafeLane = null) {
+      function createPattern(z, forcedSafeLane = null, forbidAction = null) {
         const mode = getCurrentMode();
         const effDifficulty = getEffectiveDifficulty();
         const safeLane = forcedSafeLane == null ? chooseSpawnLane(z) : forcedSafeLane;
@@ -2647,6 +2647,10 @@ const SHOP_ITEMS = [
         }
         blockedLanes.forEach((lane) => createObstacleForLane(lane, z, wallType));
 
+        // Запрет действия (напр. вторая волна не должна требовать подкат
+        // сразу после прыжка — игрок ещё в воздухе и не успеет приземлиться).
+        if (forbidAction === "jump") jumpChance = 0;
+        if (forbidAction === "slide") slideChance = 0;
         let safeAction = "open";
         const actionRoll = Math.random();
         if (actionRoll < Math.max(0, jumpChance)) {
@@ -3585,7 +3589,12 @@ const SHOP_ITEMS = [
           // наложении со следующим паттерном сквозной проход остаётся,
           // перестраиваться не нужно. Раньше волна брала ДРУГУЮ полосу
           // и в сумме перекрывались все три.
-          createPattern(z + _room, first.safeLane);
+          // Непроходимая связка: после прыжка игрок в воздухе — вторая
+          // волна не должна требовать подкат; после подката (низкая стойка)
+          // — не должна требовать прыжок вплотную. Запрещаем встречное действие.
+          const _forbid = first.safeAction === "jump" ? "slide"
+                        : first.safeAction === "slide" ? "jump" : null;
+          createPattern(z + _room, first.safeLane, _forbid);
         }
 
         // Подсветку ведёт кадровый цикл updateIncomingPatterns —
