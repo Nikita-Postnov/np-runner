@@ -3232,18 +3232,19 @@ const SHOP_ITEMS = [
             bld.castShadow = true;
             scene.add(bld);
             buildings.push(bld);
-            // Windows
-            const winM = new THREE.MeshBasicMaterial({
-              color: 0x446688,
-              transparent: true,
-              opacity: 0.6,
-            });
-            for (let wy = 1; wy < h - 1; wy += 1.5) {
-              for (let wz = -(d / 2 - 0.5); wz < d / 2; wz += 1) {
-                if (Math.random() > 0.25) continue;
+            // Неоновые окна-огни: яркие, разноцветные (город «светится»).
+            const _winColors = [0x00e5ff, 0x7c4dff, 0xff00ff, 0xffd740, 0x00ffa3];
+            for (let wy = 1; wy < h - 1; wy += 1.2) {
+              for (let wz = -(d / 2 - 0.5); wz < d / 2; wz += 0.8) {
+                if (Math.random() > 0.5) continue;
+                const wc = _winColors[Math.floor(Math.random() * _winColors.length)];
                 const win = new THREE.Mesh(
-                  new THREE.PlaneGeometry(0.3, 0.4),
-                  winM,
+                  new THREE.PlaneGeometry(0.28, 0.38),
+                  new THREE.MeshBasicMaterial({
+                    color: wc,
+                    transparent: true,
+                    opacity: 0.55 + Math.random() * 0.4,
+                  }),
                 );
                 win.position.set(
                   side > 0 ? -w / 2 - 0.01 : w / 2 + 0.01,
@@ -3254,6 +3255,16 @@ const SHOP_ITEMS = [
                 bld.add(win);
               }
             }
+            // Неоновый контур крыши — светящаяся полоса сверху.
+            const _roof = new THREE.Mesh(
+              new THREE.BoxGeometry(w + 0.06, 0.12, d + 0.06),
+              new THREE.MeshBasicMaterial({
+                color: _winColors[Math.floor(Math.random() * _winColors.length)],
+                transparent: true, opacity: 0.7,
+              }),
+            );
+            _roof.position.y = h / 2 + 0.02;
+            bld.add(_roof);
           }
         }
       }
