@@ -1359,10 +1359,31 @@ const SHOP_ITEMS = [
         }
       }
 
+      // ═══ Градиентное небо (canvas-текстура) ═══
+      let _skyCanvas = null, _skyCtx = null, _skyTexture = null;
+      function _makeSkyTexture() {
+        _skyCanvas = document.createElement("canvas");
+        _skyCanvas.width = 2; _skyCanvas.height = 256;
+        _skyCtx = _skyCanvas.getContext("2d");
+        _skyTexture = new THREE.CanvasTexture(_skyCanvas);
+        _skyTexture.colorSpace = THREE.SRGBColorSpace;
+        _paintSky(new THREE.Color(C.sky1), new THREE.Color(C.sky2));
+        return _skyTexture;
+      }
+      function _paintSky(top, bottom) {
+        if (!_skyCtx) return;
+        const g = _skyCtx.createLinearGradient(0, 0, 0, 256);
+        g.addColorStop(0.0, "#" + top.getHexString());
+        g.addColorStop(0.55, "#" + top.clone().lerp(bottom, 0.5).getHexString());
+        g.addColorStop(1.0, "#" + bottom.getHexString());
+        _skyCtx.fillStyle = g;
+        _skyCtx.fillRect(0, 0, 2, 256);
+        if (_skyTexture) _skyTexture.needsUpdate = true;
+      }
       // ═══ Init ═══
       function init() {
         scene = new THREE.Scene();
-        scene.background = new THREE.Color(C.sky1);
+        scene.background = _makeSkyTexture();
         scene.fog = new THREE.Fog(C.sky1, 30, 90);
 
         camera = new THREE.PerspectiveCamera(
@@ -3128,21 +3149,34 @@ const SHOP_ITEMS = [
           t.receiveShadow = true;
           scene.add(t);
           gTiles.push(t);
-          // Lane lines
+          // Ретровейв-сетка: продольные неоновые линии только по краям полос
+          // (без средних — иначе вдали частокол), поперечные редкие.
           const lM = new THREE.MeshBasicMaterial({
-            color: 0x3a3a5c,
+            color: C.glow,
             transparent: true,
-            opacity: 0.4,
+            opacity: 0.45,
           });
           for (let lx of [-LW / 2 - 0.55, LW / 2 + 0.55]) {
-            for (let z = -8; z < 8; z += 4) {
-              const ln = new THREE.Mesh(
-                new THREE.BoxGeometry(0.06, 0.02, 2),
-                lM,
-              );
-              ln.position.set(lx, 0.01, z);
-              t.add(ln);
-            }
+            const ln = new THREE.Mesh(
+              new THREE.BoxGeometry(0.05, 0.02, 20),
+              lM,
+            );
+            ln.position.set(lx, 0.011, 0);
+            t.add(ln);
+          }
+          // Поперечные — редкие (шаг 5), приглушённые, для эффекта уходящей сетки.
+          const xM = new THREE.MeshBasicMaterial({
+            color: C.player,
+            transparent: true,
+            opacity: 0.2,
+          });
+          for (let z = -10; z < 10; z += 5) {
+            const xl = new THREE.Mesh(
+              new THREE.BoxGeometry(LW * 3 + 2, 0.02, 0.04),
+              xM,
+            );
+            xl.position.set(0, 0.01, z);
+            t.add(xl);
           }
         }
       }
@@ -4548,11 +4582,10 @@ const SHOP_ITEMS = [
       // ═══ Sky gradient ═══
       function updateSky() {
         const t = Math.min((speed - SI) / (SM - SI), 1);
-        const c1 = new THREE.Color(C.sky1),
-          c2 = new THREE.Color(C.sky2);
-        c1.lerp(c2, t);
-        scene.background.copy(c1);
-        scene.fog.color.copy(c1);
+        const top = new THREE.Color(C.sky1).lerp(new THREE.Color(C.sky2), t);
+        const horizon = new THREE.Color(C.sky2).lerp(new THREE.Color(C.player), 0.35 + t * 0.25);
+        _paintSky(top, horizon);
+        scene.fog.color.copy(top.clone().lerp(horizon, 0.5));
       }
 
       // ═══ Animate ═══
