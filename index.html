@@ -3154,7 +3154,7 @@ const SHOP_ITEMS = [
           const lM = new THREE.MeshBasicMaterial({
             color: C.glow,
             transparent: true,
-            opacity: 0.45,
+            opacity: 0.2,
           });
           for (let lx of [-LW / 2 - 0.55, LW / 2 + 0.55]) {
             const ln = new THREE.Mesh(
@@ -3164,20 +3164,7 @@ const SHOP_ITEMS = [
             ln.position.set(lx, 0.011, 0);
             t.add(ln);
           }
-          // Поперечные — редкие (шаг 5), приглушённые, для эффекта уходящей сетки.
-          const xM = new THREE.MeshBasicMaterial({
-            color: C.player,
-            transparent: true,
-            opacity: 0.2,
-          });
-          for (let z = -10; z < 10; z += 5) {
-            const xl = new THREE.Mesh(
-              new THREE.BoxGeometry(LW * 3 + 2, 0.02, 0.04),
-              xM,
-            );
-            xl.position.set(0, 0.01, z);
-            t.add(xl);
-          }
+          // Поперечные линии убраны — оставлены только продольные (вертикали в перспективе).
         }
       }
 
