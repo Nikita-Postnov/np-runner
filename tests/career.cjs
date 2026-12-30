@@ -25,8 +25,9 @@ const path = require('node:path');
    window.requestIdleCallback=()=>0;
    window.requestAnimationFrame=()=>0; // simulated frame results, no continuous SwiftShader rendering
  });
- console.log('navigate'); await page.goto('http://runner.test/', {waitUntil:'domcontentloaded'}); console.log('loaded');
+ console.log('navigate'); await page.goto('http://runner.test/', {waitUntil:'domcontentloaded'}); console.log('loaded'); await page.waitForFunction(()=>runnerProgress.ready);
  await page.locator('#career-details summary').click();
+ await page.waitForFunction(()=>document.querySelectorAll('#career-achievements .career-row').length===12);
  assert.match(await page.locator('#career-xp-label').textContent(),/20 \/ 100 XP/);
  assert.equal(await page.locator('#career-achievements .career-row').count(),12);
  assert.equal(await page.locator('#career-achievements .unlocked').count(),1);
@@ -60,6 +61,7 @@ const path = require('node:path');
  await page.waitForTimeout(1400);
  await page.evaluate(()=>showMainMenu());
  if(!(await page.locator('#career-details').evaluate(e=>e.open)))await page.locator('#career-details summary').click();
+ await page.waitForFunction(()=>document.querySelectorAll('#career-history .career-row').length===2);
  assert.equal(await page.locator('#career-history .career-row').count(),2);
  assert.equal(await page.locator('#career-trend circle').count(),2);
  assert.match(await page.locator('#career-trend-label').textContent(),/первый: 2500.*последний: 7500/);
