@@ -486,6 +486,42 @@
         font-size: 18px;
         font-weight: 700;
       }
+      #career-details {
+        margin-top: 10px;
+        padding: 12px;
+        color: #eef4ff;
+        background: rgba(0, 229, 255, .06);
+        border: 1px solid rgba(0, 229, 255, .25);
+        border-radius: 14px;
+        font-size: 13px;
+      }
+      #career-details summary {
+        cursor: pointer;
+        font-weight: 700;
+        padding: 5px 0;
+      }
+      #career-level { color: #00e5ff; font-weight: 700; }
+      #career-details progress {
+        display: block;
+        width: 100%;
+        height: 9px;
+        accent-color: #00e5ff;
+        margin: 8px 0 4px;
+      }
+      .career-note { color: #c0c8d8; font-size: 12px; line-height: 1.5; }
+      #career-body { margin-top: 15px; }
+      #career-body h3 { font-size: 15px; margin: 18px 0 8px; }
+      #career-trend { width: 100%; height: auto; display: block; }
+      #career-history, #career-achievements { display: grid; gap: 7px; }
+      .career-row {
+        border: 1px solid rgba(255,255,255,.12);
+        border-radius: 10px;
+        padding: 9px;
+        overflow-wrap: anywhere;
+      }
+      .career-row strong { display: block; margin-bottom: 4px; }
+      .career-row.unlocked { border-color: rgba(0,229,255,.4); }
+      .career-row.locked strong { color: #c0c8d8; }
       #menu-mission,
       #daily-info {
         margin-top: 10px;
@@ -568,6 +604,29 @@
         border-radius: 12px;
         padding: 10px 12px;
       }
+      #runner-world-picker {
+        display: grid;
+        gap: 6px;
+        margin-top: 10px;
+        padding: 10px 12px;
+        border: 1px solid rgba(255,255,255,.15);
+        border-radius: 12px;
+        background: rgba(255,255,255,.05);
+        color: #fff;
+        font-size: 13px;
+      }
+      #runner-world-select {
+        width: 100%;
+        min-height: 44px;
+        border: 1px solid #8795ae;
+        border-radius: 8px;
+        padding: 8px 12px;
+        font: inherit;
+        font-size: 16px;
+        background: #182238;
+        color: #fff;
+      }
+      #runner-world-desc { color: #cfd8e3; line-height: 1.4; }
       #mode-info strong {
         color: #7cffd4;
       }
@@ -643,6 +702,41 @@
         cursor: pointer;
       }
       #musicBtn.off { opacity: 0.45; }
+      body.settings-open { touch-action: pan-y; }
+      #runner-settings {
+        position: fixed;
+        inset: 0;
+        width: min(440px, calc(100% - 24px));
+        max-height: calc(100% - 24px);
+        max-height: calc(100dvh - 24px);
+        margin: auto;
+        padding: 18px;
+        border: 1px solid rgba(124, 77, 255, 0.55);
+        border-radius: 16px;
+        background: #101126;
+        color: #fff;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        touch-action: pan-y;
+        user-select: text;
+        -webkit-user-select: text;
+        z-index: 450;
+      }
+      #runner-settings:not([open]) { display: none; }
+      #runner-settings::backdrop { background: rgba(5, 5, 20, .84); }
+      .settings-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+      .settings-header h2 { color: #00e5ff; font-size: 19px; }
+      .settings-field { display: grid; gap: 6px; margin: 14px 0; font-size: 15px; line-height: 1.4; }
+      .settings-field select, #settingsClose {
+        min-height: 44px; padding: 8px 12px; border: 1px solid #6c63a0; border-radius: 9px;
+        background: #1b203b; color: #fff; font: inherit;
+      }
+      .settings-field input[type="range"] { width: 100%; min-height: 44px; accent-color: #7c88ff; touch-action: pan-y; }
+      .settings-check { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+      .settings-check input { width: 22px; height: 22px; accent-color: #7c88ff; }
+      .settings-note { color: #bec7dc; font-size: 13px; }
+      #runner-settings :focus-visible { outline: 2px solid #00e5ff; outline-offset: 3px; }
+      #musicBtn:focus-visible { outline: 2px solid #00e5ff; }
       #pauseBtn {
         position: fixed;
         top: 12px;
@@ -662,6 +756,62 @@
         display: none;
       }
 
+      #training-hud {
+        position: fixed;
+        top: 60px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: min(94vw, 460px);
+        box-sizing: border-box;
+        padding: 10px 12px;
+        text-align: center;
+        color: #e6faff;
+        background: rgba(6, 10, 18, .92);
+        border: 1px solid #00e5ff;
+        border-radius: 12px;
+        font-size: 13px;
+        line-height: 1.35;
+        z-index: 11;
+        pointer-events: none;
+      }
+      #training-hud strong { display: block; color: #00e5ff; margin-bottom: 4px; }
+      body.training-run #hud, body.training-run #run-meta,
+      body.training-run #mission-bar, body.training-run #hint { display: none !important; }
+      #trainingBtn { min-width: 0; width: min(320px, 92vw); }
+      body.training-run #helpBtn, body.training-run #trainingBtn { display: none !important; }
+      /* Menu stays scrollable on phones; game gestures remain direct. */
+      body { touch-action: auto; }
+      body:has(#ov.h) { touch-action: none; }
+      #ov { touch-action: pan-y; overscroll-behavior: contain; }
+      #ov:not(.h) { padding-inline: 8px; }
+      #ov h1 { max-width: 100%; text-align: center; overflow-wrap: anywhere; }
+      #ov .sub { max-width: min(92vw, 600px); text-align: center; }
+      #ov > #menu-buttons { order: 1; }
+      #ov > #menu-stats, #ov > #shop-panel { order: 2; }
+      #menu-buttons {
+        width: min(94vw, 640px); flex-direction: row; flex-wrap: wrap;
+        justify-content: center; gap: 8px; margin-bottom: 16px;
+      }
+      #menu-buttons > #pbtn, #menu-buttons > #menuBtn {
+        min-width: 0; width: 100%; flex: 1 0 100%; min-height: 48px;
+        padding: 12px 14px; white-space: normal;
+      }
+      #menu-buttons > .sec-btn {
+        min-width: 0; width: auto; flex: 1 1 calc(50% - 8px);
+        min-height: 44px; padding: 10px 8px;
+        font-size: 13px; letter-spacing: .3px; white-space: normal;
+      }
+      #menu-buttons > #menuBtn { flex-basis: 100%; }
+      #shop-panel, #help-panel, #runner-friends-panel { touch-action: pan-y; }
+      #runner-friends-panel[hidden], #runner-friends-controls[hidden] {display:none !important;}
+      #runner-friends-panel .sec-btn {min-width:0;width:100%;padding:12px 8px;white-space:normal;}
+      #runner-sync-status {max-width:92vw;text-align:center;margin:0 0 8px;}
+      #top-banner { max-width: 92vw; white-space: normal; text-align: center; }
+      @media (max-width: 360px) {
+        #ov h1 { font-size: 34px; }
+        .menu-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+        .menu-stat-card { padding: 8px; }
+      }
     </style>
   </head>
   <body>
@@ -694,6 +844,7 @@
     <button id="pauseBtn" title="Пауза">⏸</button>
     <button id="musicBtn" title="Музыка">♪</button>
     <div id="mission-bar"></div>
+    <div id="training-hud" hidden><strong id="training-title"></strong><span id="training-tip"></span></div>
     <div id="milestone-bar"></div>
     <div id="speed-vignette"></div>
     <div id="powerup-hud">
@@ -713,6 +864,7 @@
       <div class="best" id="bs" style="display: none">
         Рекорд: <span id="bsv">0</span>
       </div>
+      <div id="runner-sync-status" style="font-size:12px;color:#a6e4dc" role="status">Проверяем профиль…</div>
       <div id="menu-wallet">
         Кошелёк: <span class="gold" id="walletCoins">0</span>
       </div>
@@ -725,7 +877,32 @@
           <div class="menu-stat-card"><div class="k">Достижений</div><div class="v" id="statAchievements">0</div></div>
           <div class="menu-stat-card"><div class="k">Макс. уровень</div><div class="v" id="statDifficulty">1</div></div>
         </div>
+        <details id="career-details">
+          <summary>Карьера · <span id="career-level">Уровень 1</span></summary>
+          <progress id="career-xp-bar" value="0" max="100" aria-label="Опыт до следующего уровня"></progress>
+          <div class="career-note" id="career-xp-label">0 / 100 XP</div>
+          <div id="career-body">
+            <div class="career-note">На этом устройстве · опыт и история только за завершённые обычные забеги.</div>
+            <div class="career-note" id="career-legacy"></div>
+            <h3>Динамика счёта</h3>
+            <svg id="career-trend" role="img" aria-label="График счёта последних забегов" viewBox="0 0 280 90"></svg>
+            <div class="career-note" id="career-trend-label"></div>
+            <h3>Последние забеги</h3>
+            <div id="career-history"></div>
+            <h3 id="career-achievement-title">Достижения</h3>
+            <div id="career-achievements"></div>
+          </div>
+        </details>
         <div id="mode-info"></div>
+        <div id="runner-world-picker">
+          <label for="runner-world-select">Мир трассы</label>
+          <select id="runner-world-select" aria-describedby="runner-world-desc">
+            <option value="neon">🌆 Неоновый город</option>
+            <option value="space">🪐 Космос</option>
+            <option value="winter">❄️ Зимняя трасса</option>
+          </select>
+          <div id="runner-world-desc" aria-live="polite"></div>
+        </div>
         <div id="menu-mission"></div>
         <div id="daily-info"></div>
       </div>
@@ -734,11 +911,35 @@
         <button id="modeBtn" class="sec-btn">РЕЖИМ: КЛАССИКА</button>
         <button id="shopBtn" class="sec-btn">МАГАЗИН</button>
         <button id="helpBtn" class="sec-btn">КАК ИГРАТЬ</button>
+        <button id="settingsBtn" class="sec-btn" type="button" aria-haspopup="dialog">НАСТРОЙКИ</button>
+        <button id="trainingBtn" class="sec-btn">ТРЕНИРОВКА</button>
         <button id="dailyBtn" class="sec-btn">ЕЖЕДНЕВНАЯ НАГРАДА</button>
+        <button id="runner-friends-btn" class="sec-btn">ДРУЗЬЯ / ТРАССА ДНЯ</button>
         <button id="exitBtn" class="sec-btn">ВЫХОД</button>
         <button id="menuBtn" class="sec-btn" style="display: none">
           ВЕРНУТЬСЯ В ГЛАВНОЕ МЕНЮ
         </button>
+      </div>
+      <div id="runner-friends-panel" hidden style="position:fixed;inset:0;z-index:410;overflow:auto;background:#101322;padding:18px;color:#fff;text-align:left">
+        <div style="max-width:500px;margin:auto;display:grid;gap:12px">
+          <h2 style="margin:0">Друзья и трасса дня</h2>
+          <p>Одинаковая трасса на 90 секунд (UTC), без бонусов и воскрешений. Рейтинг только среди участников группы; результаты сообщаются игрой и не защищены от читов.</p>
+          <button id="runner-daily-play" class="sec-btn">ИГРАТЬ ТРАССУ ДНЯ</button>
+          <div id="runner-friends-status" role="status"></div>
+          <div id="runner-friends-controls" hidden style="display:grid;gap:10px">
+            <label>Псевдоним <input id="runner-alias" maxlength="24" autocomplete="off" style="width:100%;font-size:16px;padding:8px;box-sizing:border-box"></label>
+            <button id="runner-group-create" class="sec-btn">СОЗДАТЬ ГРУППУ</button>
+            <label>Код приглашения <input id="runner-invite" maxlength="80" autocomplete="off" style="width:100%;font-size:16px;padding:8px;box-sizing:border-box"></label>
+            <button id="runner-group-join" class="sec-btn">ВСТУПИТЬ</button>
+            <label>Группа <select id="runner-group-select" style="width:100%;font-size:16px;padding:8px"></select></label>
+            <button id="runner-rating-refresh" class="sec-btn">ОБНОВИТЬ РЕЙТИНГ</button>
+            <button id="runner-group-code" class="sec-btn">НОВЫЙ КОД ПРИГЛАШЕНИЯ</button>
+            <button id="runner-group-leave" class="sec-btn">ПОКИНУТЬ ГРУППУ</button>
+            <div id="runner-rating-rows" aria-live="polite"></div>
+          </div>
+          <button id="runner-conflict-copy" class="sec-btn" hidden>СКАЧАТЬ ЛОКАЛЬНУЮ КОПИЮ</button>
+          <button id="runner-friends-close" class="sec-btn">НАЗАД</button>
+        </div>
       </div>
       <div id="help-panel" style="display:none;position:fixed;inset:0;z-index:400;
         background:rgba(6,10,18,0.94);backdrop-filter:blur(8px);overflow-y:auto;padding:18px;">
@@ -799,6 +1000,36 @@
         <button id="shopBackBtn" class="sec-btn">НАЗАД</button>
       </div>
     </div>
+    <dialog id="runner-settings" aria-labelledby="settingsTitle">
+      <div class="settings-header">
+        <h2 id="settingsTitle">Настройки</h2>
+        <button id="settingsClose" type="button" autofocus>Закрыть</button>
+      </div>
+      <label class="settings-field" for="settingsSwipe">Чувствительность свайпа
+        <select id="settingsSwipe">
+          <option value="18">Высокая</option>
+          <option value="30">Обычная</option>
+          <option value="50">Низкая</option>
+        </select>
+        <span class="settings-note">Меньший жест при высокой чувствительности.</span>
+      </label>
+      <div class="settings-field">
+        <label class="settings-check" for="settingsVibration"><input type="checkbox" id="settingsVibration"> Вибрация</label>
+        <span id="settingsVibrationHint" class="settings-note">Лёгкий отклик при движении и столкновении.</span>
+      </div>
+      <label class="settings-field" for="settingsSound">Звуки игры: <output id="settingsSoundValue" for="settingsSound">100%</output>
+        <input type="range" id="settingsSound" min="0" max="100" step="5" value="100">
+      </label>
+      <label class="settings-field" for="settingsMusic">Громкость музыки: <output id="settingsMusicValue" for="settingsMusic">100%</output>
+        <input type="range" id="settingsMusic" min="0" max="100" step="5" value="100">
+        <span class="settings-note">Кнопка ♪ отдельно включает и выключает музыку.</span>
+      </label>
+      <label class="settings-field" for="settingsFps">Частота кадров
+        <select id="settingsFps"><option value="60">60 FPS — плавно</option><option value="30">30 FPS — экономия ресурсов</option></select>
+        <span class="settings-note">Скорость игры и управление не меняются.</span>
+      </label>
+      <p class="settings-note" role="status" id="settingsStatus">Настройки сохраняются на этом устройстве.</p>
+    </dialog>
     <div class="hint" id="hint">
       ← → смена полосы · ↑ прыжок через низкие · ↓ подкат под перекладины
     </div>
@@ -810,6 +1041,7 @@
       <button id="btnR">▶</button>
     </div>
     <div id="fxflash"></div>
+    <script src="/js/progress.js?v=1.6.0"></script>
     <script>
       // LIVE_FROM_ROOT_PATCH_20260330_V1
       // ═══ Constants ═══
@@ -842,6 +1074,61 @@
         corridor: 0xffd740,
         bldg: [0x0a1628, 0x0c1a30, 0x0e1e38, 0x101830],
       };
+
+      // ═══ Worlds: decorative environments, unchanged movement and collision rules ═══
+      const RUNNER_WORLDS = {
+        neon: {
+          desc: "Классический город с неоновыми огнями.",
+          sky: [C.sky1, C.sky2, C.player], ground: [C.ground, C.ground2],
+          wall: C.wall, wallEmissive: 0x050520, accent: C.glow,
+          stars: [0xffffff, 0.15, 0.8], blocks: [1, 1, 1, 1, 1],
+        },
+        space: {
+          desc: "Звёзды, планеты и космическая станция. Чаще встречаются вертушки и лазеры.",
+          sky: [0x080c23, 0x241c50, 0x974ad4], ground: [0x252641, 0x303454],
+          wall: 0x443a72, wallEmissive: 0x100b28, accent: 0xc3a3ff,
+          stars: [0xc8e6ff, 0.22, 0.94], blocks: [0.95, 0.8, 1.25, 0.95, 1.2],
+        },
+        winter: {
+          desc: "Заснеженные горы и морозная трасса. Чаще встречаются стены и столбы.",
+          sky: [0x19304e, 0x4c7695, 0xacd4ea], ground: [0x344c61, 0x405970],
+          wall: 0x799ab4, wallEmissive: 0x172b3a, accent: 0xd4f2ff,
+          stars: [0xf5fbff, 0.35, 0.65], blocks: [1.1, 0.85, 0.8, 1.2, 0.9],
+        },
+      };
+      let selectedRunnerWorld = "neon";
+      try {
+        const saved = localStorage.getItem("npr2_world");
+        if (Object.prototype.hasOwnProperty.call(RUNNER_WORLDS, saved)) selectedRunnerWorld = saved;
+      } catch (_) {}
+      let appliedRunnerWorld = null;
+      const runnerWorldScenery = {};
+      function getRunnerWorld() {
+        // Equal conditions for the daily competition; retain the local preference.
+        return selectedMode === "daily" ? "neon" : selectedRunnerWorld;
+      }
+      function updateRunnerWorldUI() {
+        const select = document.getElementById("runner-world-select");
+        const desc = document.getElementById("runner-world-desc");
+        const key = getRunnerWorld();
+        select.value = key;
+        select.disabled = selectedMode === "daily";
+        desc.textContent = select.disabled
+          ? "В общем маршруте дня мир одинаковый для всех: Неоновый город."
+          : RUNNER_WORLDS[key].desc;
+        if (isGameInitialized && key !== appliedRunnerWorld) applyRunnerWorld();
+      }
+      document.getElementById("runner-world-select").addEventListener("change", (event) => {
+        if (gameState !== "menu" || selectedMode === "daily") {
+          updateRunnerWorldUI();
+          return;
+        }
+        const value = event.target.value;
+        if (!Object.prototype.hasOwnProperty.call(RUNNER_WORLDS, value)) { updateRunnerWorldUI(); return; }
+        selectedRunnerWorld = value;
+        try { localStorage.setItem("npr2_world", value); } catch (_) {}
+        updateRunnerWorldUI();
+      });
 
       // ═══ State ═══
       let scene,
@@ -941,7 +1228,7 @@ const SHOP_ITEMS = [
           desc: "Холодное голубое свечение",
         },
       ];
-      const GAME_VERSION = "1.5.0";
+      const GAME_VERSION = "1.6.0";
       const STORAGE = {
         best: "npr2_b",
         wallet: "npr2_wallet",
@@ -957,6 +1244,101 @@ const SHOP_ITEMS = [
         selectedMode: "npr2_selected_mode",
         music: "npr2_music_on",
       };
+      const RUNNER_SETTINGS_KEY = "npr2_settings_v1";
+      const RUNNER_SETTINGS_DEFAULTS = Object.freeze({ swipe: 30, vibration: false, sound: 100, music: 100, fps: 60 });
+      function normalizeRunnerSettings(value) {
+        const source = value && typeof value === "object" ? value : {};
+        const volume = (v, fallback) => typeof v === "number" && Number.isFinite(v) ? Math.round(Math.min(100, Math.max(0, v)) / 5) * 5 : fallback;
+        return {
+          swipe: [18, 30, 50].includes(source.swipe) ? source.swipe : 30,
+          vibration: source.vibration === true,
+          sound: volume(source.sound, 100),
+          music: volume(source.music, 100),
+          fps: source.fps === 30 ? 30 : 60,
+        };
+      }
+      function loadRunnerSettings() {
+        try { return normalizeRunnerSettings(JSON.parse(localStorage.getItem(RUNNER_SETTINGS_KEY) || "null")); }
+        catch (_) { return { ...RUNNER_SETTINGS_DEFAULTS }; }
+      }
+      let runnerSettings = loadRunnerSettings();
+      function saveRunnerSettings() {
+        const status = document.getElementById("settingsStatus");
+        try {
+          localStorage.setItem(RUNNER_SETTINGS_KEY, JSON.stringify(runnerSettings));
+          if (status) status.textContent = "Настройки сохраняются на этом устройстве.";
+        } catch (_) {
+          if (status) status.textContent = "Хранилище недоступно. Настройки действуют до закрытия страницы.";
+        }
+      }
+      function canVibrate() {
+        return typeof navigator !== "undefined" && typeof navigator.vibrate === "function";
+      }
+      function runnerVibrate(ms) {
+        if (!runnerSettings.vibration || !canVibrate()) return;
+        try { navigator.vibrate(ms); } catch (_) { /* Unsupported or denied device feedback. */ }
+      }
+      function settingsAreOpen() {
+        return document.getElementById("runner-settings").hasAttribute("open");
+      }
+      function bindRunnerSettings() {
+        const panel = document.getElementById("runner-settings");
+        const open = document.getElementById("settingsBtn");
+        const close = document.getElementById("settingsClose");
+        const swipe = document.getElementById("settingsSwipe");
+        const vibration = document.getElementById("settingsVibration");
+        const sound = document.getElementById("settingsSound");
+        const music = document.getElementById("settingsMusic");
+        const fps = document.getElementById("settingsFps");
+        function refresh() {
+          swipe.value = String(runnerSettings.swipe);
+          vibration.checked = runnerSettings.vibration && canVibrate();
+          vibration.disabled = !canVibrate();
+          document.getElementById("settingsVibrationHint").textContent = canVibrate()
+            ? "Лёгкий отклик при движении и столкновении."
+            : "В этом браузере вибрация недоступна.";
+          sound.value = String(runnerSettings.sound);
+          music.value = String(runnerSettings.music);
+          document.getElementById("settingsSoundValue").textContent = `${runnerSettings.sound}%`;
+          document.getElementById("settingsMusicValue").textContent = `${runnerSettings.music}%`;
+          fps.value = String(runnerSettings.fps);
+        }
+        function commit() {
+          runnerSettings = normalizeRunnerSettings({ swipe: Number(swipe.value), vibration: vibration.disabled ? runnerSettings.vibration : vibration.checked,
+            sound: Number(sound.value), music: Number(music.value), fps: Number(fps.value) });
+          document.getElementById("settingsSoundValue").textContent = `${runnerSettings.sound}%`;
+          document.getElementById("settingsMusicValue").textContent = `${runnerSettings.music}%`;
+          if (musicGain) musicGain.gain.value = 0.9 * runnerSettings.music / 100;
+          saveRunnerSettings();
+        }
+        function afterClose() {
+          document.body.classList.remove("settings-open");
+          open.focus();
+        }
+        open.addEventListener("click", () => {
+          if (running || uiActionLocked || settingsAreOpen()) return;
+          refresh();
+          document.body.classList.add("settings-open");
+          if (typeof panel.showModal === "function") panel.showModal();
+          else { panel.setAttribute("open", ""); panel.setAttribute("role", "dialog"); panel.setAttribute("aria-modal", "true"); close.focus(); }
+        });
+        close.addEventListener("click", () => {
+          if (typeof panel.close === "function") panel.close();
+          else { panel.removeAttribute("open"); afterClose(); }
+        });
+        panel.addEventListener("close", afterClose);
+        panel.addEventListener("keydown", (event) => {
+          if (event.key === "Escape" && typeof panel.close !== "function") {
+            event.preventDefault(); panel.removeAttribute("open"); afterClose();
+          }
+        });
+        swipe.addEventListener("change", commit);
+        vibration.addEventListener("change", () => { commit(); if (vibration.checked) runnerVibrate(20); });
+        sound.addEventListener("input", commit);
+        music.addEventListener("input", commit);
+        fps.addEventListener("change", commit);
+        refresh();
+      }
       const UPGRADE_DEFS = [
         {
           id: "shieldPlus",
@@ -1106,6 +1488,8 @@ const SHOP_ITEMS = [
       };
 
       const GAME_MODES = {
+        daily: {id:"daily",label:"Трасса дня",description:"Одинаковая ежедневная трасса, 90 секунд. Без улучшений, бонусов и воскрешения.",
+          timeLimit:90,speedMul:1,scoreMul:1,difficultyBias:0,allowPowerups:false,allowRevive:false},
         classic: {
           id: "classic",
           label: "Классика",
@@ -1227,6 +1611,7 @@ const SHOP_ITEMS = [
         const pbtn = document.getElementById("pbtn");
         const shopBtn = document.getElementById("shopBtn");
         const subtitle = document.getElementById("subtitle");
+        document.getElementById("trainingBtn").disabled = isBusy;
 
         if (pbtn) {
           pbtn.disabled = isBusy;
@@ -1313,12 +1698,18 @@ const SHOP_ITEMS = [
       }
 
       async function handlePlayRequest() {
+        if (trainingRun && gameState === "gameover" && trainingStep >= TRAINING_STEPS.length) {
+          showMainMenu();
+          return;
+        }
         if ((gameState !== "menu" && gameState !== "gameover") || uiActionLocked) return;
         uiActionLocked = true;
         playSound("button");
 
         try {
+          await _profileReady;
           await ensureGameReady();
+          if (!trainingRun) await prepareDailyRun();
           startGame();
         } catch (err) {
           console.error(err);
@@ -1334,6 +1725,7 @@ const SHOP_ITEMS = [
         playSound("button");
 
         try {
+          await _profileReady;
           await ensureGameReady();
           openShop();
         } catch (err) {
@@ -1380,6 +1772,74 @@ const SHOP_ITEMS = [
         _skyCtx.fillRect(0, 0, 2, 256);
         if (_skyTexture) _skyTexture.needsUpdate = true;
       }
+      function makeRunnerWorldScenery(key) {
+        const group = new THREE.Group();
+        group.name = "runner-world-" + key;
+        const mesh = (geometry, color, x, y, z) => {
+          const obj = new THREE.Mesh(geometry,
+            new THREE.MeshBasicMaterial({ color, fog: false }));
+          obj.position.set(x, y, z);
+          group.add(obj);
+          return obj;
+        };
+        if (key === "space") {
+          mesh(new THREE.SphereGeometry(7, 16, 10), 0x674cad, -23, 17, 74);
+          const ring = mesh(new THREE.TorusGeometry(9, .8, 6, 32),
+            0xc0a1e7, -23, 17, 74);
+          ring.rotation.x = 1.1;
+          ring.rotation.z = .35;
+          mesh(new THREE.SphereGeometry(3, 12, 8), 0x8bc4e4, 25, 22, 82);
+        } else if (key === "winter") {
+          // Mountains and conifers reside beyond the walls; never enter a lane.
+          for (const [x, z, h] of [[-24, 60, 25], [24, 66, 27], [-38, 72, 30], [40, 78, 28]]) {
+            const m = mesh(new THREE.ConeGeometry(13, h, 5), 0x607a93, x, h / 2 - 2, z);
+            m.rotation.y = Math.PI / 5;
+            const cap = mesh(new THREE.ConeGeometry(5.2, h * .4, 5), 0xe4f2ff,
+              x, h * .8 - 2, z);
+            cap.rotation.y = m.rotation.y;
+          }
+          for (const side of [-1, 1]) {
+            for (const z of [16, 34, 52]) {
+              mesh(new THREE.ConeGeometry(2.5, 7, 6), 0x305b65, side * 11, 3.5, z);
+              mesh(new THREE.ConeGeometry(1.7, 4.5, 6), 0xdcecf4, side * 11, 4.75, z);
+            }
+          }
+        }
+        scene.add(group);
+        return group;
+      }
+      function applyRunnerWorld() {
+        const key = getRunnerWorld();
+        const theme = RUNNER_WORLDS[key];
+        if (appliedRunnerWorld === key) return;
+        appliedRunnerWorld = key;
+        gTiles.forEach((tile, i) => {
+          tile.material.color.setHex(theme.ground[i % 2]);
+          tile.children.forEach(line => line.material.color.setHex(theme.accent));
+        });
+        [...wL, ...wR].forEach(w => {
+          w.material.color.setHex(theme.wall);
+          w.material.emissive.setHex(theme.wallEmissive);
+        });
+        scene.children.forEach(obj => {
+          if (obj.name === "runner-wall-strip") obj.material.color.setHex(theme.accent);
+        });
+        buildings.forEach(b => { b.visible = key === "neon"; });
+        if (key !== "neon" && !runnerWorldScenery[key]) {
+          runnerWorldScenery[key] = makeRunnerWorldScenery(key);
+        }
+        Object.entries(runnerWorldScenery).forEach(([name, group]) => {
+          group.visible = name === key;
+        });
+        const stars = scene.getObjectByName("stars");
+        if (stars) {
+          stars.material.color.setHex(theme.stars[0]);
+          stars.material.size = theme.stars[1];
+          stars.material.opacity = theme.stars[2];
+        }
+        updateSky();
+      }
+
       // ═══ Init ═══
       function init() {
         scene = new THREE.Scene();
@@ -1506,7 +1966,7 @@ const SHOP_ITEMS = [
         if (ctx.state === "suspended") ctx.resume();
         if (!musicGain) {
           musicGain = ctx.createGain();
-          musicGain.gain.value = 0.9;
+          musicGain.gain.value = 0.9 * runnerSettings.music / 100;
           musicGain.connect(ctx.destination);
         }
         musicStep = 0;
@@ -1553,6 +2013,8 @@ const SHOP_ITEMS = [
         volume = 0.03,
         slideTo = null,
       ) {
+        volume *= runnerSettings.sound / 100;
+        if (volume <= 0) return;
         const ctx = ensureAudio();
         if (!ctx || !audioUnlocked) return;
         const now = ctx.currentTime;
@@ -1620,6 +2082,7 @@ const SHOP_ITEMS = [
       function updateDifficulty() {
         const prevLevel = difficultyLevel;
         const mode = getCurrentMode();
+        if(mode.id==="daily"){difficultyLevel=0;maxRuntimeSpeed=DAILY_SPEED;return;}
         difficultyLevel = Math.min(6, Math.floor(score / 3500));
         maxRuntimeSpeed = Math.min(mode.id === "zen" ? 0.84 : 1.05, (SM + difficultyLevel * 0.04) * mode.speedMul);
         spawnGapMin = Math.max(
@@ -1708,13 +2171,213 @@ const SHOP_ITEMS = [
         return useAll[Math.floor(Math.random() * useAll.length)];
       }
 
+      // Career is an independent, local-only ledger; legacy counters and
+      // server-synchronised inventory retain their existing formats.
+      const CAREER_KEY = "npr2_career_v1";
+      const CAREER_HISTORY_LIMIT = 30;
+      let career = null;
+      let activeCareerRun = null;
+      let careerProfileKey = null;
+
+      function careerInt(value) {
+        return typeof value === "number" && Number.isFinite(value)
+          ? Math.max(0, Math.min(Number.MAX_SAFE_INTEGER, Math.floor(value))) : 0;
+      }
+
+      function careerStorageKey() {
+        return typeof profileStorage === "function" ? profileStorage(CAREER_KEY) : CAREER_KEY;
+      }
+
+      function loadCareer() {
+        const key = careerStorageKey();
+        if (careerProfileKey !== key) activeCareerRun = null;
+        careerProfileKey = key;
+        let saved = null;
+        try { saved = JSON.parse(localStorage.getItem(careerStorageKey()) || "null"); } catch (e) {}
+        if (saved && saved.version === 1 && Array.isArray(saved.runs)) {
+          career = {
+            version: 1,
+            xp: careerInt(saved.xp),
+            legacyXp: careerInt(saved.legacyXp),
+            completed: careerInt(saved.completed),
+            maxCoins: careerInt(saved.maxCoins),
+            maxSeconds: careerInt(saved.maxSeconds),
+            runs: saved.runs.filter(r => r && typeof r.id === "string" &&
+              typeof r.mode === "string" && GAME_MODES[r.mode] &&
+              Number.isFinite(r.at) && Number.isFinite(r.score) && r.score > 0)
+              .slice(-CAREER_HISTORY_LIMIT).map(r => ({
+                id: r.id, mode: r.mode, at: careerInt(r.at), score: careerInt(r.score),
+                coins: careerInt(r.coins), seconds: careerInt(r.seconds), xp: careerInt(r.xp),
+              })),
+          };
+        } else {
+          // Existing records contain scores, not reliable completed-run dates
+          // or totals. Credit the historical best once, without inventing runs.
+          const legacyXp = Math.floor(careerInt(best) / 250);
+          career = {version: 1, xp: legacyXp, legacyXp, completed: 0,
+            maxCoins: 0, maxSeconds: 0, runs: []};
+          saveCareer();
+        }
+      }
+
+      function saveCareer() {
+        try { localStorage.setItem(careerStorageKey(), JSON.stringify(career)); } catch (e) {}
+      }
+
+      function beginCareerRun() {
+        const mode = getCurrentMode().id;
+        activeCareerRun = mode === "training" || !GAME_MODES[mode] ? null : {
+          id: typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+            ? crypto.randomUUID() : Date.now().toString(36) + "-" + Math.random().toString(36).slice(2),
+          mode, seconds: 0, profileKey: careerStorageKey(),
+        };
+      }
+
+      function finishCareerRun() {
+        const run = activeCareerRun;
+        activeCareerRun = null; // Duplicate completion, abandoned or training run cannot award XP.
+        if (!run || getCurrentMode().id !== run.mode || !career ||
+            run.profileKey !== careerStorageKey() || careerProfileKey !== run.profileKey ||
+            !Number.isFinite(score) || score <= 0 || run.seconds <= 0 ||
+            career.runs.some(r => r.id === run.id)) return;
+        const finalScore = careerInt(score), finalCoins = careerInt(coins);
+        const seconds = careerInt(run.seconds);
+        const xp = 10 + Math.floor(finalScore / 250) + Math.floor(finalCoins / 10);
+        career.xp = careerInt(career.xp + xp);
+        career.completed = careerInt(career.completed + 1);
+        career.maxCoins = Math.max(career.maxCoins, finalCoins);
+        career.maxSeconds = Math.max(career.maxSeconds, seconds);
+        career.runs.push({
+          id: run.id, mode: run.mode, at: Date.now(), score: finalScore,
+          coins: finalCoins, seconds, xp,
+        });
+        career.runs = career.runs.slice(-CAREER_HISTORY_LIMIT);
+        saveCareer();
+        // The game has no life counter. A timed run completed without dying
+        // or consuming a revive is the attainable no-loss condition.
+        if (run.mode === "timeattack" && timeLeft <= 0 && !dead && !currentRunUsedRevive) {
+          unlockAchievement("noDamage");
+        }
+      }
+
+      function careerAchievementMetric(id) {
+        if (!career) return [0, 1];
+        // The existing run counter includes legacy starts; preserve its
+        // interpretation for existing awards rather than fabricate history.
+        const runs = careerInt(stats.runs);
+        const metrics = {
+          firstRun: [runs, 1], runs10: [runs, 10], runs50: [runs, 50],
+          score5000: [careerInt(best), 5000], score10000: [careerInt(best), 10000],
+          coins80: [career.maxCoins, 80], coins200: [career.maxCoins, 200],
+          richWallet: [careerInt(walletCoins), 1000], power25: [careerInt(stats.powerups), 25],
+          survival60: [career.maxSeconds, 60], survival180: [career.maxSeconds, 180],
+          noDamage: [0, 1],
+        };
+        return metrics[id] || [0, 1];
+      }
+
+      function careerNode(tag, text, className = "") {
+        const el = document.createElement(tag);
+        if (className) el.className = className;
+        el.textContent = text;
+        return el;
+      }
+
+      function renderCareerDetails() {
+        if (!career) return;
+        const summary = document.getElementById("career-level");
+        const xpBar = document.getElementById("career-xp-bar");
+        const xpLabel = document.getElementById("career-xp-label");
+        if (!summary || !xpBar || !xpLabel) return;
+        const xp = career.xp % 100;
+        summary.textContent = "Уровень " + (1 + Math.floor(career.xp / 100));
+        xpBar.value = xp;
+        xpLabel.textContent = xp + " / 100 XP · всего " + career.xp + " XP";
+        if (gameState !== "menu" || !document.getElementById("career-details").open) return;
+        document.getElementById("career-legacy").textContent =
+          (career.legacyXp ? "Учтён прежний рекорд: +" + career.legacyXp + " XP. " : "") +
+          "Завершено с момента обновления: " + career.completed + ".";
+
+        const history = document.getElementById("career-history");
+        history.replaceChildren();
+        if (!career.runs.length) {
+          history.append(careerNode("div", "История появится после первого завершённого забега.", "career-note"));
+        } else {
+          for (const run of career.runs.slice().reverse()) {
+            const row = careerNode("div", "", "career-row");
+            const mode = GAME_MODES[run.mode];
+            const date = new Date(run.at);
+            row.append(careerNode("strong", (mode ? mode.label : run.mode) + " · " +
+              date.toLocaleDateString("ru-RU") + " " + date.toLocaleTimeString("ru-RU", {hour:"2-digit", minute:"2-digit"})));
+            row.append(careerNode("div", run.score + " очков · " + run.coins + " монет · " +
+              formatSeconds(run.seconds) + " · +" + run.xp + " XP","career-note"));
+            history.append(row);
+          }
+        }
+
+        const trend = document.getElementById("career-trend");
+        const trendLabel = document.getElementById("career-trend-label");
+        trend.replaceChildren();
+        const sample = career.runs.slice(-12);
+        trend.style.display = sample.length ? "" : "none";
+        if (sample.length) {
+          const maxScore = Math.max(1, ...sample.map(r => r.score));
+          const coords = sample.map((r, i) => [
+            sample.length === 1 ? 140 : 10 + 260 * i / (sample.length - 1),
+            80 - 70 * r.score / maxScore
+          ]);
+          const ns = "http://www.w3.org/2000/svg";
+          const line = document.createElementNS(ns,"polyline");
+          line.setAttribute("points",coords.map(pair => pair.join(",")).join(" "));
+          line.setAttribute("fill","none"); line.setAttribute("stroke","#00e5ff");
+          line.setAttribute("stroke-width","2"); trend.append(line);
+          for (const [x,y] of coords) {
+            const dot = document.createElementNS(ns,"circle");
+            dot.setAttribute("cx",x); dot.setAttribute("cy",y);
+            dot.setAttribute("r","3"); dot.setAttribute("fill","#00e5ff"); trend.append(dot);
+          }
+          trendLabel.textContent = "Последние " + sample.length + " · первый: " +
+            sample[0].score + " · последний: " + sample[sample.length-1].score +
+            " · максимум: " + maxScore;
+        } else {
+          trendLabel.textContent = "Пока нет данных для графика.";
+        }
+
+        const list = document.getElementById("career-achievements");
+        list.replaceChildren();
+        const defs = Object.entries(ACHIEVEMENT_DEFS);
+        const unlocked = defs.filter(([id]) => achievements[id]).length;
+        document.getElementById("career-achievement-title").textContent =
+          "Достижения · " + unlocked + " / " + defs.length;
+        for (const [id, def] of defs) {
+          const earned = Boolean(achievements[id]);
+          const [current, goal] = careerAchievementMetric(id);
+          const row = careerNode("div", "", "career-row " + (earned ? "unlocked" : "locked"));
+          row.append(careerNode("strong", (earned ? "✓ " : "🔒 ") + def.title));
+          row.append(careerNode("div", id === "noDamage"
+            ? "Завершите тайм-атаку без гибели и воскрешения." : def.text, "career-note"));
+          const bar = document.createElement("progress");
+          bar.max = goal;
+          bar.value = earned ? goal : Math.min(current, goal);
+          bar.setAttribute("aria-label", def.title);
+          row.append(bar);
+          row.append(careerNode("div", earned ? "Получено" :
+            Math.min(current,goal) + " / " + goal + " · награда " + def.reward + " монет", "career-note"));
+          list.append(row);
+        }
+      }
+
       function loadShopState() {
-        best = parseInt(localStorage.getItem(STORAGE.best) || "0", 10);
-        walletCoins = parseInt(localStorage.getItem(STORAGE.wallet) || "0", 10);
+        shopUpgrades = {shieldPlus:0,magnetPlus:0,boostPlus:0,powerChance:0,coinValue:0};
+        consumables = {revive:0};
+        stats = {runs:0,totalCoins:0,totalScore:0,totalDistance:0,powerups:0,bestDifficulty:1};
+        achievements = {}; activeMission = null; dailyReward = {lastClaimDate:"",streak:0}; modeRecords = {};
+        best = parseInt(localStorage.getItem(profileStorage(STORAGE.best)) || "0", 10);
+        walletCoins = parseInt(localStorage.getItem(profileStorage(STORAGE.wallet)) || "0", 10);
 
         try {
           ownedShopItems = JSON.parse(
-            localStorage.getItem(STORAGE.shopOwned) || '{"default":true}',
+            localStorage.getItem(profileStorage(STORAGE.shopOwned)) || '{"default":true}',
           ) || { default: true };
         } catch (e) {
           ownedShopItems = { default: true };
@@ -1723,32 +2386,32 @@ const SHOP_ITEMS = [
         try {
           shopUpgrades = {
             ...shopUpgrades,
-            ...(JSON.parse(localStorage.getItem(STORAGE.upgrades) || "{}") || {}),
+            ...(JSON.parse(localStorage.getItem(profileStorage(STORAGE.upgrades)) || "{}") || {}),
           };
         } catch (e) {}
 
         try {
           consumables = {
             ...consumables,
-            ...(JSON.parse(localStorage.getItem(STORAGE.consumables) || "{}") || {}),
+            ...(JSON.parse(localStorage.getItem(profileStorage(STORAGE.consumables)) || "{}") || {}),
           };
         } catch (e) {}
 
         try {
           stats = {
             ...stats,
-            ...(JSON.parse(localStorage.getItem(STORAGE.stats) || "{}") || {}),
+            ...(JSON.parse(localStorage.getItem(profileStorage(STORAGE.stats)) || "{}") || {}),
           };
         } catch (e) {}
 
         try {
-          achievements = JSON.parse(localStorage.getItem(STORAGE.achievements) || "{}") || {};
+          achievements = JSON.parse(localStorage.getItem(profileStorage(STORAGE.achievements)) || "{}") || {};
         } catch (e) {
           achievements = {};
         }
 
         try {
-          activeMission = JSON.parse(localStorage.getItem(STORAGE.mission) || "null");
+          activeMission = JSON.parse(localStorage.getItem(profileStorage(STORAGE.mission)) || "null");
         } catch (e) {
           activeMission = null;
         }
@@ -1756,101 +2419,102 @@ const SHOP_ITEMS = [
         try {
           dailyReward = {
             ...dailyReward,
-            ...(JSON.parse(localStorage.getItem(STORAGE.daily) || "{}") || {}),
+            ...(JSON.parse(localStorage.getItem(profileStorage(STORAGE.daily)) || "{}") || {}),
           };
         } catch (e) {}
 
         try {
-          modeRecords = JSON.parse(localStorage.getItem(STORAGE.modeRecords) || "{}") || {};
+          modeRecords = JSON.parse(localStorage.getItem(profileStorage(STORAGE.modeRecords)) || "{}") || {};
         } catch (e) {
           modeRecords = {};
         }
 
-        selectedMode = localStorage.getItem(STORAGE.selectedMode) || "classic";
+        selectedMode = localStorage.getItem(profileStorage(STORAGE.selectedMode)) || "classic";
         if (!GAME_MODES[selectedMode]) selectedMode = "classic";
 
         ownedShopItems.default = true;
-        selectedSkin = localStorage.getItem(STORAGE.shopSelected) || "default";
+        selectedSkin = localStorage.getItem(profileStorage(STORAGE.shopSelected)) || "default";
         if (!ownedShopItems[selectedSkin]) selectedSkin = "default";
 
         ensureMission();
+        if (!_applyingSync) loadCareer();
       }
 
-      const NPR_STATE_API = "/api/nprunner/state/";
-      let _syncTimer = null;
+      let _applyingSync = false, _loadedProfile = "guest", _profileReady;
+      const runnerProgress = new NPRProgress.Progress({
+        apply: function(st, meta = {}) {
+          const inRun=gameState==="playing"||gameState==="paused"||running;
+          // A normal CAS acknowledgement already corresponds to the local
+          // mutation. Do not replace live gameplay state. A conflict is
+          // different: preserve the snapshot, end the unranked attempt,
+          // then switch to the server's canonical revision.
+          if(inRun && meta.reason==="ack")return;
+          _applyingSync = true;
+          try {
+            if(inRun && meta.reason==="conflict"){
+              dailyRouteContext=null; stopMusic(); running=false; showMainMenu();
+              showBanner("Забег остановлен: другой прибор изменил прогресс. Копия сохранена.",4);
+            }
+            if (_loadedProfile !== runnerProgress.profile) {
+              _loadedProfile = runnerProgress.profile;
+              loadShopState();
+              try { _deathStats = JSON.parse(localStorage.getItem(profileStorage("npr2_death_stats")) || "{}") || {}; } catch (_) {_deathStats={};}
+            }
+            _applyState(st);
+            loadCareer();
+            saveShopState();
+            updateWalletLabels();
+            if (isGameInitialized) {applySelectedSkin(); if(gameState==="menu")renderShop();}
+          } finally {_applyingSync=false;}
+        },
+        status: function(text) {const el=document.getElementById("runner-sync-status"); if(el)el.textContent=text;}
+      });
+      function profileStorage(key) {return runnerProgress.key(key);}
       function _collectState() {
+        let localDaily=null; try {localDaily=JSON.parse(localStorage.getItem(profileStorage("npr2_daily"))||"null");}catch(_){}
         return {
-          best: best,
-          wallet: walletCoins,
-          owned: ownedShopItems,
-          selected: selectedSkin,
-          upgrades: shopUpgrades,
-          consumables: consumables,
-          achievements: achievements,
-          modeRecords: modeRecords,
-          selectedMode: selectedMode,
+          best, wallet:walletCoins, owned:ownedShopItems, selected:selectedSkin,
+          upgrades:shopUpgrades, consumables, achievements, modeRecords, selectedMode,
+          stats, mission:activeMission?{id:activeMission.id,completed:!!activeMission.completed}:null,
+          dailyReward, dailyChallenge:localDaily
         };
       }
       function _applyState(st) {
         if (!st || typeof st !== "object") return;
-        // Берём максимум/объединение — то же правило, что на сервере.
-        if (typeof st.best === "number") best = Math.max(best || 0, st.best);
-        if (typeof st.wallet === "number") walletCoins = Math.max(walletCoins || 0, st.wallet);
-        if (st.owned) ownedShopItems = Object.assign({}, st.owned, ownedShopItems);
-        for (const key of ["upgrades", "consumables"]) {
-          const src = st[key] || {};
-          const dst = key === "upgrades" ? shopUpgrades : consumables;
-          for (const k in src) dst[k] = Math.max(dst[k] || 0, src[k] || 0);
-        }
-        if (st.achievements) {
-          for (const k in st.achievements) if (st.achievements[k]) achievements[k] = true;
-        }
-        if (st.modeRecords) {
-          for (const k in st.modeRecords) {
-            modeRecords[k] = Math.max(modeRecords[k] || 0, st.modeRecords[k] || 0);
-          }
-        }
-      }
-      async function pullState() {
-        try {
-          const r = await fetch(NPR_STATE_API + serverPlayerId);
-          const st = await r.json();
-          _applyState(st);
-          saveShopState();
-          try { updateWalletLabels(); } catch (e) {}
-        } catch (e) { console.warn("state pull fail:", e); }
+        // Exact acknowledged revision, especially spendable values. Never max-merge.
+        best=st.best||0; walletCoins=st.wallet||0;
+        ownedShopItems={default:true,...(st.owned||{})};
+        selectedSkin=ownedShopItems[st.selected]?st.selected:"default";
+        shopUpgrades={shieldPlus:0,magnetPlus:0,boostPlus:0,powerChance:0,coinValue:0,...(st.upgrades||{})};
+        consumables={revive:0,...(st.consumables||{})};
+        achievements={...(st.achievements||{})};modeRecords={...(st.modeRecords||{})};
+        stats={runs:0,totalCoins:0,totalScore:0,totalDistance:0,powerups:0,bestDifficulty:1,...(st.stats||{})};
+        selectedMode=GAME_MODES[st.selectedMode]?st.selectedMode:"classic";
+        dailyReward={lastClaimDate:"",streak:0,...(st.dailyReward||{})};
+        const mission=st.mission&&MISSION_POOL.find(m=>m.id===st.mission.id);
+        activeMission=mission?{...mission,completed:!!st.mission.completed}:null;
+        if(st.dailyChallenge)localStorage.setItem(profileStorage("npr2_daily"),JSON.stringify(st.dailyChallenge));
+        else localStorage.removeItem(profileStorage("npr2_daily"));
+        ensureMission();
       }
       function pushState() {
-        // Дебаунс: saveShopState зовётся часто, сеть не молотим.
-        clearTimeout(_syncTimer);
-        _syncTimer = setTimeout(function () {
-          try {
-            fetch(NPR_STATE_API + serverPlayerId, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(_collectState()),
-            }).catch(function () {});
-          } catch (e) {}
-        }, 1200);
+        if(!_applyingSync && runnerProgress.ready) runnerProgress.mark(_collectState());
       }
-      // Тянем состояние с сервера после загрузки страницы.
-      // serverPlayerId объявлен ниже по файлу, поэтому только по load.
-      window.addEventListener("load", function () {
-        setTimeout(function () { try { pullState(); } catch (e) {} }, 600);
-      });
+      window.addEventListener("online",()=>runnerProgress.flush());
+      document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")runnerProgress.flush();});
       function saveShopState() {
-        localStorage.setItem(STORAGE.best, String(best));
-        localStorage.setItem(STORAGE.wallet, String(walletCoins));
-        localStorage.setItem(STORAGE.shopOwned, JSON.stringify(ownedShopItems));
-        localStorage.setItem(STORAGE.shopSelected, selectedSkin);
-        localStorage.setItem(STORAGE.upgrades, JSON.stringify(shopUpgrades));
-        localStorage.setItem(STORAGE.consumables, JSON.stringify(consumables));
-        localStorage.setItem(STORAGE.stats, JSON.stringify(stats));
-        localStorage.setItem(STORAGE.achievements, JSON.stringify(achievements));
-        localStorage.setItem(STORAGE.mission, JSON.stringify(activeMission));
-        localStorage.setItem(STORAGE.daily, JSON.stringify(dailyReward));
-        localStorage.setItem(STORAGE.modeRecords, JSON.stringify(modeRecords));
-        localStorage.setItem(STORAGE.selectedMode, selectedMode);
+        localStorage.setItem(profileStorage(STORAGE.best), String(best));
+        localStorage.setItem(profileStorage(STORAGE.wallet), String(walletCoins));
+        localStorage.setItem(profileStorage(STORAGE.shopOwned), JSON.stringify(ownedShopItems));
+        localStorage.setItem(profileStorage(STORAGE.shopSelected), selectedSkin);
+        localStorage.setItem(profileStorage(STORAGE.upgrades), JSON.stringify(shopUpgrades));
+        localStorage.setItem(profileStorage(STORAGE.consumables), JSON.stringify(consumables));
+        localStorage.setItem(profileStorage(STORAGE.stats), JSON.stringify(stats));
+        localStorage.setItem(profileStorage(STORAGE.achievements), JSON.stringify(achievements));
+        localStorage.setItem(profileStorage(STORAGE.mission), JSON.stringify(activeMission));
+        localStorage.setItem(profileStorage(STORAGE.daily), JSON.stringify(dailyReward));
+        localStorage.setItem(profileStorage(STORAGE.modeRecords), JSON.stringify(modeRecords));
+        localStorage.setItem(profileStorage(STORAGE.selectedMode), selectedMode);
         pushState();
       }
 
@@ -1915,6 +2579,7 @@ const SHOP_ITEMS = [
       }
 
       function claimDailyReward() {
+        if(!runnerProgress.ready)return;
         if (!canClaimDailyReward()) {
           showBanner("Сегодня награда уже получена");
           return;
@@ -1936,6 +2601,7 @@ const SHOP_ITEMS = [
 
 
       function getCurrentMode() {
+        if (trainingRun) return TRAINING_MODE;
         return GAME_MODES[selectedMode] || GAME_MODES.classic;
       }
 
@@ -1944,6 +2610,7 @@ const SHOP_ITEMS = [
       }
 
       function cycleGameMode() {
+        if(!runnerProgress.ready)return;
         const ids = Object.keys(GAME_MODES);
         const idx = ids.indexOf(selectedMode);
         selectedMode = ids[(idx + 1) % ids.length];
@@ -1973,6 +2640,7 @@ const SHOP_ITEMS = [
         if (timeHud) timeHud.style.display = mode.timeLimit > 0 && (gameState === "playing" || gameState === "paused") ? "block" : "none";
         if (timeValue && mode.timeLimit > 0) timeValue.textContent = formatSeconds(timeLeft || mode.timeLimit);
 
+        updateRunnerWorldUI();
         if (modeInfo) {
           modeInfo.innerHTML = `Режим: <strong>${mode.label}</strong> · лучший результат: <strong>${getModeRecord()}</strong><br>${mode.description}`;
         }
@@ -2187,6 +2855,10 @@ const SHOP_ITEMS = [
       }
 
       function updateMissionUI() {
+        if (trainingRun) {
+          document.getElementById("mission-bar").style.display = "none";
+          return;
+        }
         ensureMission();
         const menuMission = document.getElementById("menu-mission");
         const missionBar = document.getElementById("mission-bar");
@@ -2217,6 +2889,7 @@ const SHOP_ITEMS = [
       }
 
       function maybeCompleteMission() {
+        if (trainingRun) return;
         ensureMission();
         if (!activeMission.completed && getMissionProgress() >= activeMission.target) {
           activeMission.completed = true;
@@ -2241,17 +2914,17 @@ const SHOP_ITEMS = [
       function getDailyChallenge() {
         const today = getTodayKey();
         let saved;
-        try { saved = JSON.parse(localStorage.getItem("npr2_daily") || "null"); } catch(e) {}
+        try { saved = JSON.parse(localStorage.getItem(profileStorage("npr2_daily")) || "null"); } catch(e) {}
         if (saved && saved.date === today) return saved;
         // Выбираем по дню, чтобы у всех в один день одинаковый
         const dayNum = Math.floor(Date.parse(today) / 86400000);
         const challenge = DAILY_CHALLENGES[dayNum % DAILY_CHALLENGES.length];
         const fresh = { date: today, id: challenge.id, completed: false, runsToday: 0, powerupsRun: 0 };
-        localStorage.setItem("npr2_daily", JSON.stringify(fresh));
+        localStorage.setItem(profileStorage("npr2_daily"), JSON.stringify(fresh));
         return fresh;
       }
       function saveDailyState(state) {
-        localStorage.setItem("npr2_daily", JSON.stringify(state));
+        localStorage.setItem(profileStorage("npr2_daily"), JSON.stringify(state));
       }
       function checkDailyChallenge() {
         const state = getDailyChallenge();
@@ -2327,6 +3000,7 @@ const SHOP_ITEMS = [
         set("statCoins", stats.totalCoins || 0);
         set("statAchievements", Object.keys(achievements || {}).filter((k) => achievements[k]).length);
         set("statDifficulty", stats.bestDifficulty || 1);
+        renderCareerDetails();
         updateMissionUI();
         updateModeUI();
       }
@@ -2413,7 +3087,7 @@ const SHOP_ITEMS = [
       }
 
       function getCoinValue() {
-        return 1 + (shopUpgrades.coinValue || 0);
+        return selectedMode==="daily"?1:1 + (shopUpgrades.coinValue || 0);
       }
 
       function getUpgradeEffectText(id, level) {
@@ -2502,6 +3176,7 @@ const SHOP_ITEMS = [
 
       function doJump() {
         playSound("jump");
+        runnerVibrate(14);
         sessionStats.jumps = (sessionStats.jumps || 0) + 1;
         jumping = true;
         jV = 0.28;
@@ -2512,6 +3187,7 @@ const SHOP_ITEMS = [
 
       function doSlide() {
         playSound("slide");
+        runnerVibrate(14);
         sessionStats.slides = (sessionStats.slides || 0) + 1;
         sliding = true;
         sT = 0.6;
@@ -2566,6 +3242,8 @@ const SHOP_ITEMS = [
         document.getElementById("shop-panel").style.display = "none";
         document.getElementById("pbtn").style.display = "";
         document.getElementById("pbtn").textContent = "ПРОДОЛЖИТЬ";
+        document.getElementById("trainingBtn").style.display = "none";
+        document.getElementById("runner-friends-btn").style.display = "none";
         document.getElementById("modeBtn").style.display = "none";
         document.getElementById("shopBtn").style.display = "none";
         document.getElementById("dailyBtn").style.display = "none";
@@ -2574,6 +3252,12 @@ const SHOP_ITEMS = [
         document.getElementById("ov").style.display = "";
         document.getElementById("ov").classList.remove("h");
         document.getElementById("hint").style.display = "none";
+        document.getElementById("training-hud").hidden = true;
+        if (trainingRun) {
+          document.getElementById("fs").style.display = "none";
+          document.getElementById("fc").style.display = "none";
+          document.getElementById("subtitle").textContent = "Тренировка · без штрафов";
+        }
         updateModeUI();
       }
 
@@ -2584,6 +3268,7 @@ const SHOP_ITEMS = [
         clock.getDelta();
         document.getElementById("ov").classList.add("h");
         document.getElementById("hint").style.display = "block";
+        if (trainingRun) document.getElementById("training-hud").hidden = false;
         updateModeUI();
       }
 
@@ -2658,7 +3343,8 @@ const SHOP_ITEMS = [
         }
 
         const blockTypes = ["tall", "train", "spinning", "pillar", "laser"];
-        const bWeights = [30, 20, 10, 10, difficultyLevel >= 2 ? 8 : 0];
+        const bWeights = [30, 20, 10, 10, difficultyLevel >= 2 ? 8 : 0]
+          .map((weight, i) => weight * RUNNER_WORLDS[getRunnerWorld()].blocks[i]);
         let bTotal = bWeights.reduce((a,b) => a+b, 0);
         let bR = Math.random() * bTotal;
         let wallType = "tall";
@@ -3191,6 +3877,7 @@ const SHOP_ITEMS = [
             opacity: 0.7,
           });
           const sl = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.1, 20), sM);
+          sl.name = "runner-wall-strip";
           sl.position.set(-LW * 1.5 - 1, 3, i * 20 - 20);
           scene.add(sl);
           const sr = sl.clone();
@@ -3719,39 +4406,29 @@ const SHOP_ITEMS = [
       }
 
 
-      // ═══ Server Achievements Sync ═══
-      const ACHIEVE_API = "/api/achievements/";
-      const _OWNER_PLAYER_ID = "player_507121583";
-      let serverPlayerId = _OWNER_PLAYER_ID;
-      try {
-        // В Telegram берём настоящий id пользователя; вне Telegram —
-        // владельца. Раньше id был случайным и прогресс не сходился
-        // между браузером и приложением.
-        const _tgu = window.Telegram && window.Telegram.WebApp
-          && window.Telegram.WebApp.initDataUnsafe
-          && window.Telegram.WebApp.initDataUnsafe.user;
-        if (_tgu && _tgu.id) serverPlayerId = "player_" + _tgu.id;
-      } catch (e) {}
-      localStorage.setItem("nprunner_player_id", serverPlayerId);
-
-      async function syncAchievements(finalScore, finalCoins) {
-        try {
-          const unlocked = [];
-          if (stats.achievements) {
-            for (const [k, v] of Object.entries(stats.achievements)) {
-              if (v) unlocked.push(k);
-            }
-          }
-          await fetch(ACHIEVE_API + serverPlayerId, {
-            method: "POST",
-            headers: {"Content-Type": "application/json"},
-            body: JSON.stringify({
-              score: finalScore || score,
-              coins: finalCoins || sessionStats.coins,
-              achievements: unlocked,
-            }),
+      // Daily route: a fixed sequence independent of player actions or device RNG.
+      let dailyRouteContext=null,dailyRouteIndex=0,dailyRouteLane=1,dailyRouteGap=36;
+      const DAILY_SPEED=0.42;
+      async function prepareDailyRun() {
+        dailyRouteContext=selectedMode==="daily"?await runnerProgress.startDaily():null;
+        dailyRouteIndex=0;dailyRouteLane=1;dailyRouteGap=36;
+      }
+      function spawnDailyRoute(z) {
+        const plan=NPRProgress.dailyPattern(dailyRouteContext.seed,dailyRouteIndex++,dailyRouteLane);
+        dailyRouteLane=plan.safeLane;dailyRouteGap=plan.gap;
+        for(const lane of [0,1,2])if(lane!==plan.safeLane)createObstacleForLane(lane,z,plan.wall);
+        if(plan.action==="jump")createObstacleForLane(plan.safeLane,z,"low");
+        else if(plan.action==="slide")createObstacleForLane(plan.safeLane,z,"duck");
+        for(let i=0;i<3;i++)spawnCoin(LANES[plan.safeLane],z+2+i*2);
+        upcomingPatterns.push({z,safeLane:plan.safeLane,safeAction:plan.action,counted:false});
+      }
+      function syncAchievements(finalScore, finalCoins) {
+        if(dailyRouteContext&&dailyRouteContext.runId) {
+          const context=dailyRouteContext;dailyRouteContext=null;
+          runnerProgress.finishDaily(context,finalScore,finalCoins,Math.round((90-timeLeft)*1000)).then(ok=>{
+            if(!ok)showBanner("Результат не отправлен в рейтинг");
           });
-        } catch(e) { console.warn("sync fail:", e); }
+        }
       }
 
       // ═══ Particles ═══
@@ -3800,7 +4477,7 @@ const SHOP_ITEMS = [
       let _lastDeath = null;
       let _deathStats = {};
       try {
-        _deathStats = JSON.parse(localStorage.getItem("npr2_death_stats") || "{}") || {};
+        _deathStats = JSON.parse(localStorage.getItem(profileStorage("npr2_death_stats")) || "{}") || {};
       } catch (e) { _deathStats = {}; }
       const _OBS_NAMES = {
         low: "зелёный барьер", duck: "жёлтая стена", tall: "стена",
@@ -3827,6 +4504,7 @@ const SHOP_ITEMS = [
       }
       function startDeath() {
         playSound("hit");
+        runnerVibrate(65);
         flashFX(0.3, "rgba(255,90,90,.22)");
         dead = true;
         deadTimer = 1.5;
@@ -3843,9 +4521,11 @@ const SHOP_ITEMS = [
 
       // ═══ Controls ═══
       function setupCtrl() {
+        document.getElementById("career-details").addEventListener("toggle", renderCareerDetails);
         let sx = 0,
           sy = 0,
-          st = 0;
+          st = 0,
+          swipeTouchId = null;
         document.addEventListener("pointerdown", unlockAudio, {
           passive: true,
         });
@@ -3857,28 +4537,39 @@ const SHOP_ITEMS = [
         document.addEventListener(
           "touchstart",
           (e) => {
-            sx = e.touches[0].clientX;
-            sy = e.touches[0].clientY;
+            swipeTouchId = null;
+            if (!running || dead || settingsAreOpen() || e.touches.length !== 1 ||
+                e.target.closest?.("button, input, select, dialog")) return;
+            const touch = e.touches[0];
+            sx = touch.clientX;
+            sy = touch.clientY;
             st = Date.now();
+            swipeTouchId = touch.identifier;
           },
           { passive: true },
         );
         document.addEventListener(
           "touchend",
           (e) => {
-            if (!running || dead) return;
-            const dx = e.changedTouches[0].clientX - sx,
-              dy = e.changedTouches[0].clientY - sy;
+            if (swipeTouchId === null) return;
+            const touch = Array.from(e.changedTouches).find(t => t.identifier === swipeTouchId);
+            swipeTouchId = null;
+            if (!touch || !running || dead || settingsAreOpen()) return;
+            const dx = touch.clientX - sx,
+              dy = touch.clientY - sy;
             if (Date.now() - st > 500) return;
-            if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 30) {
+            const threshold = runnerSettings.swipe;
+            if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > threshold) {
               dx > 0 ? moveL() : moveR();
-            } else if (Math.abs(dy) > 30) {
+            } else if (Math.abs(dy) > threshold) {
               dy < 0 ? jump() : slide();
             }
           },
           { passive: true },
         );
+        document.addEventListener("touchcancel", () => { swipeTouchId = null; }, { passive: true });
         document.addEventListener("keydown", (e) => {
+          if (settingsAreOpen()) return;
           if (e.key === "p" || e.key === "P" || e.key === "з" || e.key === "З") {
             togglePause();
             return;
@@ -3898,6 +4589,7 @@ const SHOP_ITEMS = [
           if (e.key === "ArrowDown" || e.key === "s") slide();
         });
 
+        document.getElementById("trainingBtn").addEventListener("click", startTraining);
         document.getElementById("pbtn").addEventListener(
           "touchstart",
           (e) => {
@@ -4036,6 +4728,7 @@ const SHOP_ITEMS = [
           { passive: false },
         );
         document.getElementById("pauseBtn").addEventListener("click", () => {
+          if (settingsAreOpen()) return;
           playSound("button");
           togglePause();
         });
@@ -4044,12 +4737,14 @@ const SHOP_ITEMS = [
         if (pLane > 0) {
           pLane--;
           tX = LANES[pLane];
+          runnerVibrate(10);
         }
       }
       function moveR() {
         if (pLane < 2) {
           pLane++;
           tX = LANES[pLane];
+          runnerVibrate(10);
         }
       }
       function jump() {
@@ -4067,8 +4762,164 @@ const SHOP_ITEMS = [
         doSlide();
       }
 
+      // ═══ Interactive practice: isolated from the saved game ═══
+      const TRAINING_MODE = {
+        id: "training", label: "Тренировка", description: "Без очков и наград",
+        timeLimit: 0, speedMul: 0.8, scoreMul: 0, difficultyBias: 0,
+        allowPowerups: false, allowRevive: false,
+      };
+      // Lane indices are world coordinates: 2 is screen-left, 0 screen-right.
+      const TRAINING_STEPS = [
+        { title: "Смена полосы", targets: [{ lane: 2, action: "open", tip: "Свайп влево / ←: займи светящуюся полосу." }] },
+        { title: "Прыжок", targets: [{ lane: 1, action: "jump", type: "low", tip: "Свайп вверх / ↑ перед зелёным барьером." }] },
+        { title: "Подкат", targets: [{ lane: 1, action: "slide", type: "duck", tip: "Свайп вниз / ↓ перед жёлтой перекладиной." }] },
+        { title: "Низкий лазер", targets: [{ lane: 1, action: "jump", type: "laser", laserHeight: 0.15, tip: "Низкий луч: прыгни по стрелке ↑." }] },
+        { title: "Высокий лазер", targets: [{ lane: 1, action: "slide", type: "laser", laserHeight: 1.2, tip: "Высокий луч: подкатись по стрелке ↓." }] },
+        { title: "Комбинация", targets: [
+          { lane: 2, action: "jump", type: "low", tip: "Сначала ← на светящуюся полосу, затем ↑ через барьер." },
+          { lane: 0, action: "slide", type: "duck", tip: "Теперь → → на другую полосу, затем ↓ под перекладиной." },
+          { lane: 1, action: "jump", type: "laser", laserHeight: 0.15, tip: "Вернись ← в центр и прыгни через низкий луч." },
+        ] },
+      ];
+      let trainingRun = false;
+      let trainingStep = 0;
+      let trainingTargetIndex = 0;
+      let trainingTargets = [];
+      let trainingPrevious = null;
+
+      async function startTraining() {
+        if (gameState !== "menu" || uiActionLocked) return;
+        uiActionLocked = true;
+        try {
+          await _profileReady;
+          await ensureGameReady();
+          if (gameState !== "menu") return;
+          trainingPrevious = { score, scoreFloat, coins, sessionStats, runStartTime };
+          trainingRun = true;
+          trainingStep = 0;
+          document.body.classList.add("training-run");
+          startGame();
+        } catch (err) {
+          console.error(err);
+          leaveTraining();
+          showLoadError();
+        } finally {
+          uiActionLocked = false;
+        }
+      }
+
+      function leaveTraining() {
+        if (!trainingRun) return;
+        trainingRun = false;
+        stopMusic();
+        obs.forEach(o => scene.remove(o));
+        obs = [];
+        document.body.classList.remove("training-run");
+        document.getElementById("training-hud").hidden = true;
+        trainingTargets = [];
+        if (trainingPrevious) {
+          ({ score, scoreFloat, coins, sessionStats, runStartTime } = trainingPrevious);
+          trainingPrevious = null;
+          document.getElementById("score").textContent = score;
+          document.getElementById("coins").textContent = coins;
+        }
+      }
+
+      function prepareTrainingStep() {
+        trainingTargets = TRAINING_STEPS[trainingStep].targets.map((def, i) => {
+          const z = 18 + i * 18;
+          for (let lane = 0; lane < 3; lane++) {
+            if (lane !== def.lane) createObstacleForLane(lane, z, "tall");
+          }
+          if (def.type) {
+            const obstacle = createObstacleForLane(def.lane, z, def.type);
+            if (def.laserHeight !== undefined) {
+              obstacle.userData.laserPhase = Math.asin((def.laserHeight - 0.5) / 0.8);
+            }
+          }
+          return { ...def, z };
+        });
+        trainingTargetIndex = 0;
+        updateTrainingHint();
+      }
+
+      function updateTrainingHint() {
+        const step = TRAINING_STEPS[trainingStep];
+        const target = trainingTargets[trainingTargetIndex];
+        if (!step || !target) return;
+        document.getElementById("training-title").textContent =
+          `Тренировка ${trainingStep + 1}/${TRAINING_STEPS.length} · ${step.title}`;
+        document.getElementById("training-tip").textContent = target.tip +
+          " Очки, монеты и рекорды не начисляются.";
+        document.getElementById("training-hud").hidden = false;
+      }
+
+      function finishTrainingAttempt(success, feedback) {
+        running = false;
+        stopMusic();
+        gameState = "gameover";
+        document.getElementById("training-hud").hidden = true;
+        updateLaneGuide(null);
+        if (success) trainingStep++;
+        const complete = trainingStep >= TRAINING_STEPS.length;
+        document.getElementById("title").textContent = complete ? "ТРЕНИРОВКА ПРОЙДЕНА" :
+          success ? "ОТЛИЧНО!" : "ПОПРОБУЙ ЕЩЁ";
+        document.getElementById("subtitle").textContent = feedback + (success && !complete
+          ? " Следующий этап: " + TRAINING_STEPS[trainingStep].title + "." : "");
+        document.getElementById("fs").style.display = "none";
+        document.getElementById("fc").style.display = "none";
+        document.getElementById("bs").style.display = "none";
+        document.getElementById("menu-wallet").style.display = "none";
+        document.getElementById("menu-stats").style.display = "none";
+        document.getElementById("shop-panel").style.display = "none";
+        document.getElementById("menu-buttons").style.display = "flex";
+        const play = document.getElementById("pbtn");
+        play.style.display = "";
+        play.textContent = complete ? "В ГЛАВНОЕ МЕНЮ" : success ? "ДАЛЬШЕ" : "ПОВТОРИТЬ ЭТАП";
+        ["modeBtn", "shopBtn", "dailyBtn", "exitBtn", "runner-friends-btn"].forEach(id => {
+          document.getElementById(id).style.display = "none";
+        });
+        document.getElementById("menuBtn").style.display = complete ? "none" : "";
+        document.getElementById("ov").classList.remove("h");
+        updatePauseButton();
+      }
+
+      function updateTrainingProgress(mz) {
+        trainingTargets.forEach(t => { t.z -= mz; });
+        const target = trainingTargets[trainingTargetIndex];
+        if (!target) return;
+        updateLaneGuide({ ...target, safeLane: target.lane, safeAction: target.action });
+        if (target.z > 0) return;
+        const correctLane = Math.abs(player.position.x - LANES[target.lane]) < 0.8;
+        const correctAction = target.action === "open" ||
+          (target.action === "jump" && jumping && player.position.y > 0.9) ||
+          (target.action === "slide" && sliding);
+        if (!correctLane || !correctAction) {
+          finishTrainingAttempt(false, correctLane ?
+            "Выбери нужное действие ближе к препятствию. " + target.tip :
+            "Нужно попасть на светящуюся полосу. " + target.tip);
+          return;
+        }
+        // The demonstrated gate has been passed; remove that wave before the
+        // next movement, so it cannot produce feedback about the wrong target.
+        obs = obs.filter(o => {
+          if (Math.abs(o.position.z - target.z) > 0.1) return true;
+          scene.remove(o);
+          return false;
+        });
+        trainingTargetIndex++;
+        playSound("coin");
+        if (trainingTargetIndex === trainingTargets.length) {
+          finishTrainingAttempt(true, "Этап выполнен! Без изменения прогресса игры.");
+        } else {
+          updateTrainingHint();
+        }
+      }
+
       // ═══ Start / End ═══
       function showMainMenu() {
+        leaveTraining();
+        activeCareerRun = null;
         gameState = "menu";
         running = false;
         dead = false;
@@ -4097,6 +4948,9 @@ const SHOP_ITEMS = [
         document.getElementById("fc").style.display = "none";
         document.getElementById("bs").style.display = "none";
 
+        document.getElementById("runner-friends-btn").style.display="";
+        document.getElementById("runner-sync-status").style.display="";
+        document.getElementById("runner-friends-panel").hidden=true;
         title.textContent = "NP Runner";
         subtitle.textContent = "Главное меню";
 
@@ -4106,6 +4960,7 @@ const SHOP_ITEMS = [
         if (shopPanel) shopPanel.style.display = "none";
 
         pbtn.textContent = "ИГРАТЬ";
+        document.getElementById("trainingBtn").style.display = "";
         pbtn.style.display = "";
         modeBtn.style.display = "";
         shopBtn.style.display = "";
@@ -4143,9 +4998,11 @@ const SHOP_ITEMS = [
       }
 
       function showGameOverMenu() {
-        syncAchievements(score, sessionStats.coins);
+        syncAchievements(score, coins);
         gameState = "gameover";
 
+        document.getElementById("runner-friends-btn").style.display="none";
+        document.getElementById("runner-sync-status").style.display="none";
         document.getElementById("title").textContent = "GAME OVER";
         const _dt = _deathText();
         document.getElementById("subtitle").textContent =
@@ -4163,6 +5020,8 @@ const SHOP_ITEMS = [
         document.getElementById("menu-buttons").style.display = "flex";
         document.getElementById("shop-panel").style.display = "none";
         document.getElementById("pbtn").style.display = ""; document.getElementById("pbtn").textContent = "ИГРАТЬ СНОВА";
+        document.getElementById("trainingBtn").style.display = "none";
+        document.getElementById("runner-friends-btn").style.display = "none";
         document.getElementById("modeBtn").style.display = "none";
         document.getElementById("shopBtn").style.display = "none";
         document.getElementById("dailyBtn").style.display = "none";
@@ -4180,6 +5039,16 @@ const SHOP_ITEMS = [
       }
 
       function exitGame() {
+        try {
+          if(sessionStorage.getItem("nprunner_from_miniapp")==="1"){
+            sessionStorage.removeItem("nprunner_from_miniapp");
+            runnerProgress.flush();
+            const prev=new URL(document.referrer||"/miniapp",location.origin);
+            if(prev.origin===location.origin&&prev.pathname==="/miniapp")history.back();
+            else location.assign("/miniapp");
+            return;
+          }
+        } catch(_) {}
         if (window.Telegram && window.Telegram.WebApp) {
           window.Telegram.WebApp.close();
           return;
@@ -4204,10 +5073,11 @@ const SHOP_ITEMS = [
         clock.start();
         clock.getDelta();
 
-        stats.runs = (stats.runs || 0) + 1;
+        if (!trainingRun) stats.runs = (stats.runs || 0) + 1;
         runStartTime = Date.now();
+        beginCareerRun();
         // Daily Challenge: увеличиваем счётчик забегов за сегодня и обнуляем powerupsRun
-        try {
+        if (!trainingRun) try {
           const dstate = getDailyChallenge();
           dstate.runsToday = (dstate.runsToday || 0) + 1;
           dstate.powerupsRun = 0;
@@ -4217,7 +5087,7 @@ const SHOP_ITEMS = [
         score = 0;
         scoreFloat = 0;
         coins = 0;
-        speed = SI * mode.speedMul;
+        speed = mode.id==="daily"?DAILY_SPEED:SI * mode.speedMul;
         pLane = 1;
         tX = LANES[1];
         timeLeft = mode.timeLimit || 0;
@@ -4301,8 +5171,11 @@ const SHOP_ITEMS = [
         updateModeUI();
         updateComboUI();
         updateMilestoneUI();
-        checkAchievements();
-        saveShopState();
+        if (trainingRun) prepareTrainingStep();
+        else {
+          checkAchievements();
+          saveShopState();
+        }
 
         const ov = document.getElementById("ov");
         if (ov) ov.classList.add("h");
@@ -4320,6 +5193,10 @@ const SHOP_ITEMS = [
       }
 
       function endGame() {
+        if (trainingRun) {
+          finishTrainingAttempt(false, "Повтори этап без штрафов.");
+          return;
+        }
         stopMusic();
         running = false;
 
@@ -4333,6 +5210,7 @@ const SHOP_ITEMS = [
         document.body.classList.remove("event-corridor");
         updateMilestoneUI();
         modeRecords[selectedMode] = Math.max(getModeRecord(selectedMode), score);
+        finishCareerRun();
 
         stats.totalScore = Math.max(stats.totalScore || 0, score);
         stats.totalDistance = Math.max(stats.totalDistance || 0, score);
@@ -4400,6 +5278,7 @@ const SHOP_ITEMS = [
             if (o.userData.t === "low" && py > 0.9) continue;
             if (o.userData.t === "duck" && sliding) continue;
             if (py < oh - 0.3 || o.userData.t === "duck") {
+              if (trainingRun) return true;
               if (hasShield) {
                 hasShield = false;
                 shieldTimer = 0;
@@ -4428,7 +5307,7 @@ const SHOP_ITEMS = [
                   sameLane: o.userData.lane === playerLane,
                 };
                 _deathStats[_lastDeath.type] = (_deathStats[_lastDeath.type] || 0) + 1;
-                localStorage.setItem("npr2_death_stats", JSON.stringify(_deathStats));
+                localStorage.setItem(profileStorage("npr2_death_stats"), JSON.stringify(_deathStats));
               } catch (e) {}
               return true;
             }
@@ -4579,20 +5458,38 @@ const SHOP_ITEMS = [
 
       // ═══ Sky gradient ═══
       function updateSky() {
-        const t = Math.min((speed - SI) / (SM - SI), 1);
-        const top = new THREE.Color(C.sky1).lerp(new THREE.Color(C.sky2), t);
-        const horizon = new THREE.Color(C.sky2).lerp(new THREE.Color(C.player), 0.35 + t * 0.25);
+        const t = Math.max(0, Math.min((speed - SI) / (SM - SI), 1));
+        const [skyTop, skyBottom, skyAccent] = RUNNER_WORLDS[getRunnerWorld()].sky;
+        const top = new THREE.Color(skyTop).lerp(new THREE.Color(skyBottom), t);
+        const horizon = new THREE.Color(skyBottom).lerp(new THREE.Color(skyAccent), 0.35 + t * 0.25);
         _paintSky(top, horizon);
         scene.fog.color.copy(top.clone().lerp(horizon, 0.5));
       }
 
       // ═══ Animate ═══
 
-      function animate() {
+      const SIMULATION_STEP = 1 / 60;
+      let simulationDebt = 0;
+      let nextRenderAt = null;
+      function animate(now = performance.now()) {
         requestAnimationFrame(animate);
         try {
-        const dt = Math.min(clock.getDelta(), 0.05);
+          if (!camera || !renderer) return;
+          simulationDebt += Math.min(clock.getDelta(), 0.05);
+          while (simulationDebt + 1e-8 >= SIMULATION_STEP) {
+            simulationDebt -= SIMULATION_STEP;
+            simulateFrame(SIMULATION_STEP);
+          }
+          const interval = 1000 / runnerSettings.fps;
+          if (nextRenderAt === null || now + 0.5 >= nextRenderAt) {
+            nextRenderAt = nextRenderAt === null || now - nextRenderAt >= interval
+              ? now + interval : nextRenderAt + interval;
+            renderer.render(scene, camera);
+          }
+        } catch(e) { console.error('animate:', e); }
+      }
 
+      function simulateFrame(dt) {
         if (!camera || !renderer) return;
         if (!camera.userData) camera.userData = {};
 
@@ -4608,17 +5505,19 @@ const SHOP_ITEMS = [
         if (dead) {
           deadTimer -= dt;
           if (deadTimer <= 0 && running) endGame();
-          renderer.render(scene, camera);
           return;
         }
 
         if (running) {
+          if (activeCareerRun) activeCareerRun.seconds += dt;
           processBufferedAction(dt);
-          updateDifficulty();
-          updateCombo(dt);
+          if (!trainingRun) {
+            updateDifficulty();
+            updateCombo(dt);
+          }
 
           const mode = getCurrentMode();
-          speed = Math.min(speed + SA * mode.speedMul, maxRuntimeSpeed);
+          if (!trainingRun) speed = mode.id==="daily"?DAILY_SPEED:Math.min(speed + SA * mode.speedMul, maxRuntimeSpeed);
           const effSpeed = speed * boostSpeedMul + corridorSpeedBonus;
           const mz = effSpeed * 60 * dt;
 
@@ -4629,12 +5528,11 @@ const SHOP_ITEMS = [
             if (timeLeft <= 0) {
               timeLeft = 0;
               endGame();
-              renderer.render(scene, camera);
               return;
             }
           }
 
-          if (score >= nextMilestoneScore && !milestoneState) {
+          if (!trainingRun && mode.id!=="daily" && score >= nextMilestoneScore && !milestoneState) {
             startMilestoneSection();
             nextMilestoneScore += selectedMode === "timeattack" ? 2200 : 3000;
           }
@@ -4740,7 +5638,7 @@ const SHOP_ITEMS = [
             // коллизия, иначе картинка врёт. И показываем ОДНУ стрелку —
             // ту, что соответствует текущей высоте луча.
             if (o.userData.t === "laser") {
-              o.userData.laserPhase = (o.userData.laserPhase || 0) + dt * 1.6;
+              if (!trainingRun) o.userData.laserPhase = (o.userData.laserPhase || 0) + dt * 1.6;
               const lY = 0.5 + Math.sin(o.userData.laserPhase) * 0.8;
               const bm = o.getObjectByName("laserBeam");
               const gl = o.getObjectByName("laserGlow");
@@ -4783,10 +5681,12 @@ const SHOP_ITEMS = [
             if (b.position.z < -30) b.position.z += 140 + Math.random() * 20;
           });
 
-          updateIncomingPatterns(mz);
+          if (!trainingRun) updateIncomingPatterns(mz);
 
           nOZ -= mz;
-          if (nOZ <= SD) {
+          if (!trainingRun && mode.id==="daily") {
+            while(nOZ<=SD){spawnDailyRoute(SD+20-(SD-nOZ));nOZ+=dailyRouteGap;}
+          } else if (!trainingRun && nOZ <= SD) {
             spawnObs(SD + 20);
             // Пол по кадрам: между препятствиями должно пройти не меньше
             // времени, чем нужно на приземление и новый прыжок (~44 кадра
@@ -4821,7 +5721,17 @@ const SHOP_ITEMS = [
           });
 
           if (checkCol()) {
-            startDeath();
+            if (trainingRun) {
+              const target = trainingTargets[trainingTargetIndex];
+              finishTrainingAttempt(false, "Столкновение. " + target.tip + " Повтори без штрафов.");
+            } else startDeath();
+            return;
+          }
+          if (trainingRun) {
+            updateTrainingProgress(mz);
+            camera.position.x += (player.position.x * 0.3 - camera.position.x) * 0.05;
+            normalizeCameraOrientation();
+            renderer.render(scene, camera);
             return;
           }
 
@@ -4852,8 +5762,6 @@ const SHOP_ITEMS = [
 
         camera.position.x += (player.position.x * 0.3 - camera.position.x) * 0.05;
         normalizeCameraOrientation();
-        renderer.render(scene, camera);
-        } catch(e) { console.error('animate:', e); }
       }
 
       function normalizeCameraOrientation() {
@@ -4870,6 +5778,52 @@ const SHOP_ITEMS = [
         }
       }
 
+      function setupRunnerFriends() {
+        const el=id=>document.getElementById(id);
+        const status=text=>el("runner-friends-status").textContent=text;
+        let groups=[];
+        async function api(path,data){const r=await NPRProgress.request(path,data);if(!r.ok)throw new Error(r.value.detail||"request_failed");return r.value;}
+        async function rating(){
+          const gid=el("runner-group-select").value, box=el("runner-rating-rows");box.replaceChildren();
+          if(!gid)return;
+          const data=await api("/groups/"+encodeURIComponent(gid)+"/rating");
+          for(const [i,row] of data.rows.entries()){
+            const item=document.createElement("div");item.style.padding="8px 0";
+            item.textContent=(i+1)+". "+row.alias+(row.self?" (вы)":"")+" · неделя "+row.weekScore+" · сегодня "+row.todayScore;
+            box.appendChild(item);
+          }
+          el("runner-group-code").hidden=!groups.find(g=>g.id===gid)?.owner;
+        }
+        async function refresh(){
+          groups=(await api("/groups")).groups;
+          const select=el("runner-group-select"),old=select.value;select.replaceChildren();
+          groups.forEach((g,i)=>{const o=document.createElement("option");o.value=g.id;o.textContent="Группа "+(i+1)+" · "+g.alias;select.appendChild(o);});
+          if(groups.some(g=>g.id===old))select.value=old;
+          status(groups.length?"Выберите группу для приватного рейтинга":"Создайте группу или вступите по коду");
+          await rating();
+        }
+        function action(fn){return async ()=>{try{await fn();}catch(e){status("Не удалось выполнить действие. Проверьте код, псевдоним и связь.");}};}
+        el("runner-friends-btn").onclick=action(async()=>{
+          if(gameState!=="menu")return;
+          await _profileReady;
+          el("runner-friends-panel").hidden=false;
+          const verified=runnerProgress.profile!=="guest";
+          el("runner-friends-controls").style.display=verified?"grid":"none";
+          el("runner-friends-controls").hidden=!verified;
+          el("runner-conflict-copy").hidden=!(runnerProgress.read("sync-conflicts")||[]).length;
+          if(verified)await refresh();else status("Гость: трасса доступна локально. Для приватного рейтинга откройте игру из MiniApp.");
+        });
+        el("runner-friends-close").onclick=()=>{el("runner-friends-panel").hidden=true;};
+        el("runner-daily-play").onclick=()=>{if(gameState!=="menu")return;el("runner-friends-panel").hidden=true;selectedMode="daily";saveShopState();updateModeUI();handlePlayRequest();};
+        el("runner-group-create").onclick=action(async()=>{const r=await api("/groups/create",{alias:el("runner-alias").value});await refresh();el("runner-group-select").value=r.id;await rating();el("runner-invite").value=r.code;status("Код готов. Передайте его только другу, которому доверяете.");});
+        el("runner-group-join").onclick=action(async()=>{const r=await api("/groups/join",{alias:el("runner-alias").value,code:el("runner-invite").value.trim()});await refresh();el("runner-group-select").value=r.id;await rating();});
+        el("runner-group-select").onchange=action(rating);
+        el("runner-rating-refresh").onclick=action(rating);
+        el("runner-group-code").onclick=action(async()=>{if(!confirm("Старый код перестанет действовать. Продолжить?"))return;const r=await api("/groups/"+encodeURIComponent(el("runner-group-select").value)+"/invite",{});el("runner-invite").value=r.code;status("Новый код приглашения готов");});
+        el("runner-group-leave").onclick=action(async()=>{if(!confirm("Покинуть эту приватную группу?"))return;await api("/groups/"+encodeURIComponent(el("runner-group-select").value)+"/leave",{});await refresh();});
+        el("runner-conflict-copy").onclick=()=>{const b=new Blob([JSON.stringify(runnerProgress.read("sync-conflicts"),null,2)],{type:"application/json"}),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download="nprunner-local-copy.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);};
+      }
+
       function onResize() {
         if (!camera || !renderer) return;
         normalizeCameraOrientation();
@@ -4877,8 +5831,12 @@ const SHOP_ITEMS = [
         camera.updateProjectionMatrix();
         renderer.setSize(innerWidth, innerHeight);
       }
+      runnerProgress.legacy([...Object.values(STORAGE),"npr2_daily","npr2_death_stats"]);
+      bindRunnerSettings();
       setupCtrl();
+      setupRunnerFriends();
       loadShopState();
+      _profileReady=runnerProgress.open();
       updateWalletLabels();
       updateMissionUI();
       updatePauseButton();
